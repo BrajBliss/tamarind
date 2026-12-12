@@ -50,6 +50,7 @@ History lives in the sandbox container: `~/Library/Containers/app.tamarind/Data/
 Run unit tests locally with `swift test`.
 
 - **Repository:** [BrajBliss/tamarind](https://github.com/BrajBliss/tamarind)
+- **Docs:** [docs/README.md](docs/README.md) (architecture diagrams, release flow, and GitHub setup)
 - **Branches:** `feature/*` → `main` → `alpha` → `preview` → `beta` → `rc` → `stable`
 - **PRs:** All PRs require passing CI (`Build & Unit Tests`) and owner approval before merging.
 - **Releases:** Merging into `alpha`, `preview`, `beta`, `rc`, or `stable` triggers `.github/workflows/release.yml` to build `Tamarind.app`, attach the `.zip`, and publish a GitHub Release using notes from `CHANGELOG.md` and the version in `VERSION`.
