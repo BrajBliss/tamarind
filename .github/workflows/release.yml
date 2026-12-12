@@ -5,12 +5,11 @@ on:
     branches: [alpha, preview, beta, rc, stable]
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
   release:
     name: Build & Publish Release
+    permissions:
+      contents: write
     # Note: Package.swift targets macOS 27.0. If GitHub-hosted macos-latest lacks the macOS 27 SDK,
     # register this Mac as a self-hosted runner and change runs-on to [self-hosted, macOS, ARM64].
     runs-on: macos-latest
@@ -51,6 +50,11 @@ jobs:
           fi
           KEYCHAIN_PATH="$RUNNER_TEMP/build.keychain-db"
           KEYCHAIN_PASS="$(uuidgen)"
+          cleanup() {
+            rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/notarize.zip"
+            security delete-keychain "$KEYCHAIN_PATH" 2>/dev/null || true
+          }
+          trap cleanup EXIT
           echo "$APPLE_CERTIFICATE_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
           security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
           security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
@@ -77,6 +81,7 @@ jobs:
           hdiutil create -volname "Tamarind" -srcfolder dist/dmg-stage -ov -format UDZO "dist/Tamarind-${TAG}-arm64.dmg"
           rm -rf dist/dmg-stage
           ditto -c -k --sequesterRsrc --keepParent build/Tamarind.app "dist/Tamarind-${TAG}-arm64.zip"
+          (cd dist && shasum -a 256 "Tamarind-${TAG}-arm64.dmg" "Tamarind-${TAG}-arm64.zip" > SHA256SUMS.txt)
 
       - name: Extract changelog notes
         id: notes
@@ -102,3 +107,4 @@ jobs:
           files: |
             dist/*.dmg
             dist/*.zip
+            dist/SHA256SUMS.txt

@@ -176,7 +176,11 @@ final class ClipboardStore: ObservableObject {
             var item = captured.item
             item.sourceAppBundleID = app?.bundleIdentifier
             item.sourceAppName = app?.localizedName
-            for (ext, data) in captured.blobs { try? data.write(to: blobURL(item, ext)) }
+            for (ext, data) in captured.blobs {
+                let url = blobURL(item, ext)
+                try? data.write(to: url, options: .atomic)
+                try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+            }
             items.insert(item, at: 0)
             if item.kind == .image, prefs.textRecognition, let png = captured.blobs["png"] { recognizeText(in: png, for: item.id) }
         }
