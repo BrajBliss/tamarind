@@ -128,7 +128,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .sendFeedback:
             return "It opens a new GitHub issue in your browser labeled feedback, prefilled only with your Tamarind version and macOS version—never anything from your clipboard."
         case .autoUpdates:
-            return "Off by default. When enabled (or when you click Check for Updates…), Tamarind checks GitHub's latest release tag and lets you open the .dmg download. No personal or clipboard data is sent."
+            return "Off by default. Checks the selected Update Channel (Stable by default) on GitHub Releases, installs the .dmg into Applications, and permanently deletes the .dmg afterward. To roll back to an older version, reinstall it manually."
         }
     }
 }
@@ -259,6 +259,8 @@ struct PrivacyView: View {
 }
 
 struct AboutView: View {
+    var compact = false
+
     private var version: String {
         let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
@@ -266,9 +268,9 @@ struct AboutView: View {
     }
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 12) {
             if let icon = NSApp.applicationIconImage {
-                Image(nsImage: icon).resizable().frame(width: 72, height: 72)
+                Image(nsImage: icon).resizable().frame(width: compact ? 56 : 72, height: compact ? 56 : 72)
             }
             Text("Tamarind").font(.title2.weight(.bold))
             Text(version).font(.caption).foregroundStyle(.secondary)
@@ -278,7 +280,7 @@ struct AboutView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Divider().padding(.vertical, 4)
+            Divider().padding(.vertical, 2)
 
             VStack(spacing: 8) {
                 Text("Support Tamarind").font(.system(size: 12, weight: .semibold))
@@ -292,7 +294,7 @@ struct AboutView: View {
                 }
             }
 
-            Divider().padding(.vertical, 4)
+            Divider().padding(.vertical, 2)
 
             Text("Licensed under GNU AGPL-3.0. The Tamarind name and icon are reserved for this project; if you have any copyright or legal concern, please open an issue on GitHub.")
                 .font(.caption2)
@@ -300,7 +302,7 @@ struct AboutView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(24)
-        .frame(width: 360)
+        .padding(compact ? 8 : 24)
+        .frame(maxWidth: compact ? .infinity : 360)
     }
 }

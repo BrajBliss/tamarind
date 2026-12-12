@@ -48,14 +48,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let clipboard = NSMenuItem(title: "Clipboard History  \(prefs.clipboardHotKey.displayString)", action: #selector(showClipboard), keyEquivalent: "")
         let emoji = NSMenuItem(title: "Search Emoji & Symbols  \(prefs.emojiHotKey.displayString)", action: #selector(showEmoji), keyEquivalent: "")
         let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
-        let faq = NSMenuItem(title: "Help & FAQ", action: #selector(openFAQ), keyEquivalent: "")
-        let privacy = NSMenuItem(title: "Privacy", action: #selector(openPrivacy), keyEquivalent: "")
-        let feedback = NSMenuItem(title: "Send Feedback…", action: #selector(sendFeedback), keyEquivalent: "")
-        let updates = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
-        let about = NSMenuItem(title: "About Tamarind", action: #selector(openAbout), keyEquivalent: "")
         let quit = NSMenuItem(title: "Quit Tamarind", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        [clipboard, emoji, settings, faq, privacy, feedback, updates, about].forEach { $0.target = self }
-        menu.items = [clipboard, emoji, .separator(), settings, faq, privacy, feedback, updates, about, .separator(), quit]
+        [clipboard, emoji, settings].forEach { $0.target = self }
+        menu.items = [clipboard, emoji, .separator(), settings, .separator(), quit]
         statusItem.menu = menu
     }
 

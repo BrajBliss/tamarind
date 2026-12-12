@@ -9,6 +9,7 @@ struct SettingsView: View {
             GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }
             ClipboardSettings().tabItem { Label("Clipboard History", systemImage: "list.clipboard") }
             EmojiSettings().tabItem { Label("Emoji", systemImage: "face.smiling") }
+            AboutSettings().tabItem { Label("About", systemImage: "info.circle") }
         }
         .padding(.top, 10)
         .frame(width: 520, height: 440)
@@ -49,7 +50,14 @@ private struct GeneralSettings: View {
             }
             Section {
                 Toggle(isOn: Binding(get: { prefs.launchAtLogin }, set: { prefs.launchAtLogin = $0 })) { HelpLabel("Launch at Login", .launchAtLogin) }
+            }
+            Section("Updates") {
                 Toggle(isOn: $prefs.checkForUpdatesAutomatically) { HelpLabel("Automatically Check for Updates", .autoUpdates) }
+                Picker(selection: $prefs.updateChannel) {
+                    ForEach(UpdateChannel.allCases) { Text($0.title).tag($0) }
+                } label: { Text("Update Channel") }
+                Text("Defaults to Stable. Switching back to an earlier version requires reinstalling manually from GitHub Releases.")
+                    .font(.caption).foregroundStyle(.secondary)
                 Button("Check for Updates…") { UpdateChecker.shared.checkForUpdates(silent: false) }
             }
         }
@@ -153,6 +161,22 @@ private struct EmojiSettings: View {
             Picker(selection: $prefs.skinTone) {
                 ForEach(SkinTone.allCases) { Text("\($0.sample)  \($0.title)").tag($0) }
             } label: { HelpLabel("Default Skin Tone", .skinTone) }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct AboutSettings: View {
+    var body: some View {
+        Form {
+            Section {
+                AboutView(compact: true)
+            }
+            Section("Help & Feedback") {
+                Button("Help & FAQ") { AppDelegate.shared?.openFAQ() }
+                Button("Privacy") { AppDelegate.shared?.openPrivacy() }
+                Button("Send Feedback…") { AppDelegate.shared?.sendFeedback() }
+            }
         }
         .formStyle(.grouped)
     }
