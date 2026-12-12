@@ -143,6 +143,10 @@ final class UpdateChecker: NSObject, ObservableObject, URLSessionDownloadDelegat
         defer { detachDMG(at: mountPoint) }
 
         let sourceApp = mountPoint.appendingPathComponent("Tamarind.app")
+        guard verifyApp(at: sourceApp) else {
+            DispatchQueue.main.async { self.state = .failed("Update failed signature or bundle verification.") }
+            return
+        }
         let destinationApp = URL(fileURLWithPath: "/Applications/Tamarind.app")
         do {
             if FileManager.default.fileExists(atPath: destinationApp.path) {
@@ -214,6 +218,16 @@ final class UpdateChecker: NSObject, ObservableObject, URLSessionDownloadDelegat
               let entities = plist["system-entities"] as? [[String: Any]],
               let path = entities.compactMap({ $0["mount-point"] as? String }).first else { return nil }
         return URL(fileURLWithPath: path)
+    }
+
+    private func verifyApp(at url: URL) -> Bool {
+        guard Bundle(url: url)?.bundleIdentifier == "app.tamarind" else { return false }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
+        process.arguments = ["--verify", "--deep", "--strict", url.path]
+        guard (try? process.run()) != nil else { return false }
+        process.waitUntilExit()
+        return process.terminationStatus == 0
     }
 
     private func detachDMG(at mountPoint: URL) {
