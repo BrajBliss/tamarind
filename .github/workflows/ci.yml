@@ -1,0 +1,19 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, alpha, preview, beta, rc, stable]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Build & Unit Tests
+    # Note: Package.swift targets macOS 27.0. If GitHub-hosted macos-latest lacks the macOS 27 SDK,
+    # register this Mac as a self-hosted runner and change runs-on to [self-hosted, macOS, ARM64].
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run unit tests
+        run: swift test
+      - name: Verify release build
+        run: swift build -c release --arch arm64

@@ -11,5 +11,10 @@ let package = Package(
             resources: [.copy("Resources/emoji.json")],
             linkerSettings: [.linkedFramework("Carbon")]
         ),
+        .testTarget(
+            name: "TamarindTests",
+            dependencies: ["Tamarind"],
+            path: "Tests/TamarindTests"
+        ),
     ]
 )

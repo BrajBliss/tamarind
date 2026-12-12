@@ -67,3 +67,4 @@ build/
 *.xcuserstate
 .swiftpm/
 .claude/
+START_HERE.md

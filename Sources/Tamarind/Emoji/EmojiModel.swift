@@ -110,7 +110,7 @@ final class EmojiModel: LauncherModel {
     }
 
     /// Lower is better; nil means no match. Every query word has to match the name or a keyword.
-    private func score(_ emoji: Emoji, _ needle: String) -> Int? {
+    func score(_ emoji: Emoji, _ needle: String) -> Int? {
         let name = emoji.n.lowercased()
         if name == needle { return 0 }
         let custom = store.customKeywords(emoji)
@@ -282,7 +282,7 @@ final class EmojiModel: LauncherModel {
 
     private var firstSection: Int { sections.firstIndex { !$0.emojis.isEmpty } ?? 0 }
 
-    private func step(_ position: GridPosition, by offset: Int) -> GridPosition {
+    func step(_ position: GridPosition, by offset: Int) -> GridPosition {
         var position = position
         position.index += offset
         if position.index < 0 {

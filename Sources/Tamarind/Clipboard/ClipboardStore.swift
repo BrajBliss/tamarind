@@ -293,10 +293,14 @@ final class ClipboardStore: ObservableObject {
 
     // MARK: Persistence
 
+    static func expiredIDs(in items: [ClipItem], retentionInterval: TimeInterval, now: Date = Date()) -> Set<UUID> {
+        let cutoff = now.addingTimeInterval(-retentionInterval)
+        return Set(items.filter { !$0.isPinned && $0.lastCopied < cutoff }.map(\.id))
+    }
+
     private func prune() {
         guard let interval = prefs.retention.interval else { return }
-        let cutoff = Date().addingTimeInterval(-interval)
-        let expired = Set(items.filter { !$0.isPinned && $0.lastCopied < cutoff }.map(\.id))
+        let expired = Self.expiredIDs(in: items, retentionInterval: interval)
         if !expired.isEmpty { delete(expired) }
     }
 
