@@ -2,7 +2,19 @@
 
 A small menu-bar app with two keyboard-driven launchers: **Clipboard History** and **Search Emoji & Symbols**. Native Swift/SwiftUI with Liquid Glass.
 
-## Run
+## Compatibility
+
+- **macOS (Apple silicon `arm64`):** macOS 27 or later.
+- **Intel Macs:** Not supported.
+- **Windows:** No Windows version exists. Feel free to create your own Windows port (under GNU AGPL-3.0) and open an issue or PR to share it.
+
+## Install & Run
+
+### Option 1: Direct Download (macOS)
+Download the latest Apple silicon `.dmg` from the **[Stable Releases](https://github.com/BrajBliss/tamarind/releases/latest)** page and drag **Tamarind.app** to **Applications**.
+
+### Option 2: Build from Terminal
+Needs Xcode Command Line Tools (`xcode-select --install`):
 
 ```bash
 cd tamarind
@@ -10,7 +22,7 @@ cd tamarind
 open /Applications/Tamarind.app
 ```
 
-Needs macOS 27 on Apple silicon (arm64 only, no Intel build) and the Xcode Command Line Tools. On first launch macOS asks for **Accessibility** access. Tamarind needs it to paste into the app you were using. Every rebuild gets a new ad-hoc signature, so after reinstalling, turn Tamarind off and on again in System Settings → Privacy & Security → Accessibility.
+On first launch macOS asks for **Accessibility** access. Tamarind needs it to paste into the app you were using. Every local rebuild gets a new ad-hoc signature, so after reinstalling from source, turn Tamarind off and on again in **System Settings → Privacy & Security → Accessibility**.
 
 ## Shortcuts
 

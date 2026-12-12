@@ -36,10 +36,12 @@ jobs:
       - name: Build app bundle
         run: ./scripts/build-app.sh
 
-      - name: Package zip
+      - name: Package DMG & zip
         run: |
           mkdir -p dist
-          ditto -c -k --sequesterRsrc --keepParent build/Tamarind.app "dist/Tamarind-${{ steps.meta.outputs.tag }}-arm64.zip"
+          TAG="${{ steps.meta.outputs.tag }}"
+          hdiutil create -volname "Tamarind" -srcfolder build/Tamarind.app -ov -format UDZO "dist/Tamarind-${TAG}-arm64.dmg"
+          ditto -c -k --sequesterRsrc --keepParent build/Tamarind.app "dist/Tamarind-${TAG}-arm64.zip"
 
       - name: Extract changelog notes
         id: notes
@@ -62,4 +64,6 @@ jobs:
           name: "Tamarind ${{ steps.meta.outputs.tag }}"
           body_path: release_notes.md
           prerelease: ${{ steps.meta.outputs.prerelease }}
-          files: dist/*.zip
+          files: |
+            dist/*.dmg
+            dist/*.zip
