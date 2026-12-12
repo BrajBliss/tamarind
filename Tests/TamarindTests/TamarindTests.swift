@@ -111,10 +111,14 @@ struct TamarindTests {
 
     // MARK: - EmojiHue
 
-    @Test("EmojiHue returns nil for grey/black emoji and non-nil for colorful emoji")
+    @Test("EmojiHue returns nil for grey/black emoji and distinct hues for colorful emoji")
     func emojiHueReturnsNilForGreyEmoji() {
         #expect(EmojiHue.color(for: "⚫") == nil)
         #expect(EmojiHue.color(for: "▫️") == nil)
-        #expect(EmojiHue.color(for: "🔥") != nil)
+        let fire = EmojiHue.color(for: "🔥")
+        let purpleHeart = EmojiHue.color(for: "💜")
+        #expect(fire != nil)
+        #expect(purpleHeart != nil)
+        #expect(fire != purpleHeart)
     }
 }

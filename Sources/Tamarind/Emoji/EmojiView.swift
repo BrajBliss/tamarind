@@ -9,7 +9,7 @@ struct EmojiView: View {
             placeholder: "Search Emoji & Symbols…",
             footerTitle: model.selectedEmoji.map { $0.n.capitalizedFirst } ?? "Search Emoji & Symbols",
             footerIcon: "face.smiling",
-            primaryTitle: model.selectedEmoji == nil ? nil : "Paste to \(model.targetAppName ?? "Active App")",
+            primaryTitle: model.selectedEmoji == nil ? nil : (Preferences.shared.emojiPrimaryAction == .paste ? "Paste to \(model.targetAppName ?? "Active App")" : "Copy to Clipboard"),
             onPrimary: model.primary,
             accessory: {
                 Picker("", selection: $model.category) {
@@ -176,15 +176,20 @@ private struct EmojiCell: View {
             .scaleEffect(isSelected ? Theme.Motion.selectedEmojiScale : 1)
             .frame(maxWidth: .infinity)
             .frame(height: Theme.Size.emojiCell)
-            .background(shape.fill(fill))
+            .background {
+                if let hue {
+                    RadialGradient(
+                        colors: [hue.opacity(isSelected ? 0.42 : 0.2), .clear],
+                        center: .center,
+                        startRadius: 2,
+                        endRadius: 34
+                    )
+                }
+            }
+            .background(shape.fill(isSelected ? Theme.Palette.selectionStrong : Theme.Palette.fillSubtle))
             .overlay(shape.strokeBorder(isSelected ? (hue ?? Theme.Palette.accent).opacity(0.9) : .clear, lineWidth: 2))
             .contentShape(shape)
             .animation(Theme.Motion.select, value: isSelected)
-    }
-
-    private var fill: Color {
-        guard let hue else { return isSelected ? Theme.Palette.selectionStrong : Theme.Palette.fillSubtle }
-        return hue.opacity(isSelected ? Theme.Palette.tintSelected : Theme.Palette.tintRest)
     }
 }
 

@@ -7,7 +7,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
     case primaryAction, plainText, updateHistory
     case pasteSequentially, resetSequence, sequenceTimeout, sequenceNewLine
     case disabledApps, pins, rename, deleteEntries
-    case skinTone, emojiPins, frequentlyUsed, customKeywords, pasteKeepOpen
+    case skinTone, emojiPrimaryAction, emojiPins, frequentlyUsed, customKeywords, pasteKeepOpen
     case accessibility, launchAtLogin, network, storage
 
     var id: String { rawValue }
@@ -18,7 +18,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .recording, .retention, .textRecognition, .recognitionMode, .universalClipboard, .linkPreviews,
              .primaryAction, .plainText, .updateHistory, .disabledApps, .pins, .rename, .deleteEntries: return "Clipboard History"
         case .pasteSequentially, .resetSequence, .sequenceTimeout, .sequenceNewLine: return "Paste Sequentially"
-        case .skinTone, .emojiPins, .frequentlyUsed, .customKeywords, .pasteKeepOpen: return "Emoji & Symbols"
+        case .skinTone, .emojiPrimaryAction, .emojiPins, .frequentlyUsed, .customKeywords, .pasteKeepOpen: return "Emoji & Symbols"
         case .accessibility, .launchAtLogin, .network, .storage: return "Permissions & Privacy"
         }
     }
@@ -47,6 +47,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .sequenceTimeout: return "What is the Sequence Timeout?"
         case .sequenceNewLine: return "Why add a new line after pasting?"
         case .skinTone: return "How do skin tones work?"
+        case .emojiPrimaryAction: return "What does Emoji Primary Action change?"
         case .emojiPins: return "Can I pin emoji?"
         case .frequentlyUsed: return "What is Frequently Used?"
         case .customKeywords: return "What are custom keywords?"
@@ -104,6 +105,8 @@ enum HelpTopic: String, CaseIterable, Identifiable {
             return "Adds a line break after each pasted text, so entries land on separate lines when you paste several in a row."
         case .skinTone:
             return "Choose a default skin tone in Settings → Emoji and every emoji that supports it uses that tone. ⌥⌘V picks a different tone for a single paste."
+        case .emojiPrimaryAction:
+            return "Chooses what ↵ does in Emoji & Symbols: paste into the app you were using, or only copy to the clipboard. ⌘↵ does the other one."
         case .emojiPins:
             return "Yes. Press ⌘. on an emoji to pin it. Pinned emoji show first. ⌥⌘↑ and ⌥⌘↓ change their order."
         case .frequentlyUsed:
@@ -246,5 +249,52 @@ struct PrivacyView: View {
             .padding(24)
         }
         .frame(width: 480, height: 520)
+    }
+}
+
+struct AboutView: View {
+    private var version: String {
+        let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+        return "Version \(short) (\(build))"
+    }
+
+    var body: some View {
+        VStack(spacing: 14) {
+            if let icon = NSApp.applicationIconImage {
+                Image(nsImage: icon).resizable().frame(width: 72, height: 72)
+            }
+            Text("Tamarind").font(.title2.weight(.bold))
+            Text(version).font(.caption).foregroundStyle(.secondary)
+            Text("Private keyboard-driven Clipboard History and Emoji & Symbols for macOS.")
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Divider().padding(.vertical, 4)
+
+            VStack(spacing: 8) {
+                Text("Support Tamarind").font(.system(size: 12, weight: .semibold))
+                HStack(spacing: 10) {
+                    Button("GitHub Sponsors") {
+                        NSWorkspace.shared.open(URL(string: "https://github.com/sponsors/BrajBliss")!)
+                    }
+                    Button("Buy Me a Coffee") {
+                        NSWorkspace.shared.open(URL(string: "https://buymeacoffee.com/brajbliss")!)
+                    }
+                }
+            }
+
+            Divider().padding(.vertical, 4)
+
+            Text("Licensed under GNU AGPL-3.0. The Tamarind name and icon are reserved for this project; if you have any copyright or legal concern, please open an issue on GitHub.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(24)
+        .frame(width: 360)
     }
 }

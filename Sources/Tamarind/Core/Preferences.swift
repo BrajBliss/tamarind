@@ -99,6 +99,7 @@ final class Preferences: ObservableObject {
     @Published var isRecording: Bool { didSet { defaults.set(isRecording, forKey: "isRecording") } }
     @Published var disabledApps: [String] { didSet { defaults.set(disabledApps, forKey: "disabledApps") } }
     @Published var skinTone: SkinTone { didSet { save(skinTone, "skinTone") } }
+    @Published var emojiPrimaryAction: PrimaryAction { didSet { save(emojiPrimaryAction, "emojiPrimaryAction") } }
     @Published var textRecognition: Bool { didSet { defaults.set(textRecognition, forKey: "textRecognition") } }
     @Published var recognitionMode: RecognitionMode { didSet { save(recognitionMode, "recognitionMode") } }
     @Published var linkPreviews: Bool { didSet { defaults.set(linkPreviews, forKey: "linkPreviews") } }
@@ -120,6 +121,7 @@ final class Preferences: ObservableObject {
         isRecording = defaults.object(forKey: "isRecording") as? Bool ?? true
         disabledApps = defaults.stringArray(forKey: "disabledApps") ?? ["com.apple.Passwords", "com.apple.keychainaccess"]
         skinTone = Preferences.load("skinTone") ?? .none
+        emojiPrimaryAction = Preferences.load("emojiPrimaryAction") ?? .paste
         textRecognition = defaults.object(forKey: "textRecognition") as? Bool ?? true
         recognitionMode = Preferences.load("recognitionMode") ?? .fast
         linkPreviews = defaults.object(forKey: "linkPreviews") as? Bool ?? false

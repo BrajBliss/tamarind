@@ -10,7 +10,8 @@ struct SettingsView: View {
             ClipboardSettings().tabItem { Label("Clipboard History", systemImage: "list.clipboard") }
             EmojiSettings().tabItem { Label("Emoji", systemImage: "face.smiling") }
         }
-        .frame(width: 520, height: 420)
+        .padding(.top, 10)
+        .frame(width: 520, height: 440)
         .tint(Theme.Palette.accent)
     }
 }
@@ -144,6 +145,9 @@ private struct EmojiSettings: View {
 
     var body: some View {
         Form {
+            Picker(selection: $prefs.emojiPrimaryAction) {
+                ForEach(PrimaryAction.allCases) { Text($0.title).tag($0) }
+            } label: { HelpLabel("Primary Action", .emojiPrimaryAction) }
             Picker(selection: $prefs.skinTone) {
                 ForEach(SkinTone.allCases) { Text("\($0.sample)  \($0.title)").tag($0) }
             } label: { HelpLabel("Default Skin Tone", .skinTone) }

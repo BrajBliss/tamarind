@@ -49,9 +49,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         let faq = NSMenuItem(title: "Help & FAQ", action: #selector(openFAQ), keyEquivalent: "")
         let privacy = NSMenuItem(title: "Privacy", action: #selector(openPrivacy), keyEquivalent: "")
+        let about = NSMenuItem(title: "About Tamarind", action: #selector(openAbout), keyEquivalent: "")
         let quit = NSMenuItem(title: "Quit Tamarind", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        [clipboard, emoji, settings, faq, privacy].forEach { $0.target = self }
-        menu.items = [clipboard, emoji, .separator(), settings, faq, privacy, .separator(), quit]
+        [clipboard, emoji, settings, faq, privacy, about].forEach { $0.target = self }
+        menu.items = [clipboard, emoji, .separator(), settings, faq, privacy, about, .separator(), quit]
         statusItem.menu = menu
     }
 
@@ -92,6 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func openSettings() { show(window: "settings", title: "Tamarind Settings") { SettingsView() } }
     @objc func openFAQ() { show(window: "faq", title: "Tamarind Help & FAQ") { FAQView() } }
     @objc func openPrivacy() { show(window: "privacy", title: "Tamarind Privacy") { PrivacyView() } }
+    @objc func openAbout() { show(window: "about", title: "About Tamarind") { AboutView() } }
 
     private func show<Content: View>(window key: String, title: String, content: () -> Content) {
         let window = windows[key] ?? {
