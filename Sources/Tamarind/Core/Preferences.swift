@@ -56,6 +56,20 @@ enum SequenceTimeout: Int, CaseIterable, Identifiable, Codable {
     }
 }
 
+enum UpdateChannel: String, CaseIterable, Identifiable, Codable {
+    case stable, rc, beta, preview, alpha
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .stable: return "Stable"
+        case .rc: return "Release Candidate"
+        case .beta: return "Beta"
+        case .preview: return "Preview"
+        case .alpha: return "Alpha"
+        }
+    }
+}
+
 enum SkinTone: Int, CaseIterable, Identifiable, Codable {
     case none = -1, light, mediumLight, medium, mediumDark, dark
 
@@ -99,8 +113,12 @@ final class Preferences: ObservableObject {
     @Published var isRecording: Bool { didSet { defaults.set(isRecording, forKey: "isRecording") } }
     @Published var disabledApps: [String] { didSet { defaults.set(disabledApps, forKey: "disabledApps") } }
     @Published var skinTone: SkinTone { didSet { save(skinTone, "skinTone") } }
+    @Published var emojiPrimaryAction: PrimaryAction { didSet { save(emojiPrimaryAction, "emojiPrimaryAction") } }
     @Published var textRecognition: Bool { didSet { defaults.set(textRecognition, forKey: "textRecognition") } }
     @Published var recognitionMode: RecognitionMode { didSet { save(recognitionMode, "recognitionMode") } }
+    @Published var linkPreviews: Bool { didSet { defaults.set(linkPreviews, forKey: "linkPreviews") } }
+    @Published var checkForUpdatesAutomatically: Bool { didSet { defaults.set(checkForUpdatesAutomatically, forKey: "checkForUpdatesAutomatically") } }
+    @Published var updateChannel: UpdateChannel { didSet { save(updateChannel, "updateChannel") } }
     @Published var saveUniversalImmediately: Bool { didSet { defaults.set(saveUniversalImmediately, forKey: "saveUniversalImmediately") } }
     @Published var sequenceTimeout: SequenceTimeout { didSet { save(sequenceTimeout, "sequenceTimeout") } }
     @Published var newLineAfterSequentialPaste: Bool { didSet { defaults.set(newLineAfterSequentialPaste, forKey: "newLineAfterSequentialPaste") } }
@@ -119,8 +137,12 @@ final class Preferences: ObservableObject {
         isRecording = defaults.object(forKey: "isRecording") as? Bool ?? true
         disabledApps = defaults.stringArray(forKey: "disabledApps") ?? ["com.apple.Passwords", "com.apple.keychainaccess"]
         skinTone = Preferences.load("skinTone") ?? .none
+        emojiPrimaryAction = Preferences.load("emojiPrimaryAction") ?? .paste
         textRecognition = defaults.object(forKey: "textRecognition") as? Bool ?? true
         recognitionMode = Preferences.load("recognitionMode") ?? .fast
+        linkPreviews = defaults.object(forKey: "linkPreviews") as? Bool ?? false
+        checkForUpdatesAutomatically = defaults.object(forKey: "checkForUpdatesAutomatically") as? Bool ?? false
+        updateChannel = Preferences.load("updateChannel") ?? .stable
         saveUniversalImmediately = defaults.object(forKey: "saveUniversalImmediately") as? Bool ?? false
         sequenceTimeout = Preferences.load("sequenceTimeout") ?? .oneMinute
         newLineAfterSequentialPaste = defaults.object(forKey: "newLineAfterSequentialPaste") as? Bool ?? true

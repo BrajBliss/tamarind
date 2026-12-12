@@ -3,23 +3,23 @@ import SwiftUI
 /// One place for every explanation, so the FAQ and the ⓘ hovers in Settings always say the same thing.
 enum HelpTopic: String, CaseIterable, Identifiable {
     case whatIsTamarind, clipboardHotKey, emojiHotKey, actions
-    case recording, retention, textRecognition, recognitionMode, universalClipboard
+    case recording, retention, textRecognition, recognitionMode, universalClipboard, linkPreviews
     case primaryAction, plainText, updateHistory
     case pasteSequentially, resetSequence, sequenceTimeout, sequenceNewLine
     case disabledApps, pins, rename, deleteEntries
-    case skinTone, emojiPins, frequentlyUsed, customKeywords, pasteKeepOpen
-    case accessibility, launchAtLogin, network, storage
+    case skinTone, emojiPrimaryAction, emojiPins, frequentlyUsed, customKeywords, pasteKeepOpen
+    case accessibility, launchAtLogin, network, storage, sendFeedback, autoUpdates
 
     var id: String { rawValue }
 
     var section: String {
         switch self {
         case .whatIsTamarind, .clipboardHotKey, .emojiHotKey, .actions: return "Basics"
-        case .recording, .retention, .textRecognition, .recognitionMode, .universalClipboard,
+        case .recording, .retention, .textRecognition, .recognitionMode, .universalClipboard, .linkPreviews,
              .primaryAction, .plainText, .updateHistory, .disabledApps, .pins, .rename, .deleteEntries: return "Clipboard History"
         case .pasteSequentially, .resetSequence, .sequenceTimeout, .sequenceNewLine: return "Paste Sequentially"
-        case .skinTone, .emojiPins, .frequentlyUsed, .customKeywords, .pasteKeepOpen: return "Emoji & Symbols"
-        case .accessibility, .launchAtLogin, .network, .storage: return "Permissions & Privacy"
+        case .skinTone, .emojiPrimaryAction, .emojiPins, .frequentlyUsed, .customKeywords, .pasteKeepOpen: return "Emoji & Symbols"
+        case .accessibility, .launchAtLogin, .network, .storage, .sendFeedback, .autoUpdates: return "Permissions & Privacy"
         }
     }
 
@@ -34,6 +34,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .textRecognition: return "What is Text Recognition?"
         case .recognitionMode: return "Fast or Accurate recognition?"
         case .universalClipboard: return "What are Universal Clipboard items?"
+        case .linkPreviews: return "How are Link Previews generated?"
         case .primaryAction: return "What does the Primary Action change?"
         case .plainText: return "What does “Prefer Pasting as Plain Text” do?"
         case .updateHistory: return "What does “Update History After Action” do?"
@@ -46,6 +47,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .sequenceTimeout: return "What is the Sequence Timeout?"
         case .sequenceNewLine: return "Why add a new line after pasting?"
         case .skinTone: return "How do skin tones work?"
+        case .emojiPrimaryAction: return "What does Emoji Primary Action change?"
         case .emojiPins: return "Can I pin emoji?"
         case .frequentlyUsed: return "What is Frequently Used?"
         case .customKeywords: return "What are custom keywords?"
@@ -54,6 +56,8 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .launchAtLogin: return "What does Launch at Login do?"
         case .network: return "Does Tamarind use the internet?"
         case .storage: return "Where is my data stored?"
+        case .sendFeedback: return "What does Send Feedback… send?"
+        case .autoUpdates: return "How do updates work?"
         }
     }
 
@@ -77,6 +81,8 @@ enum HelpTopic: String, CaseIterable, Identifiable {
             return "Fast uses less battery and works well for normal screenshots. Accurate is better at small or low-contrast text but takes more effort."
         case .universalClipboard:
             return "Things you copy on your iPhone or iPad that show up on this Mac. When this is off, they're skipped, so the history only holds what you copied here."
+        case .linkPreviews:
+            return "Off by default. When turned on, Tamarind uses Apple's LinkPresentation on your Mac to fetch only the page title and icon for http/https links you preview. Nothing else from your clipboard ever uses the internet, and previews are cached only in memory."
         case .primaryAction:
             return "Chooses what ↵ does in Clipboard History: paste into the app you were using, or only copy to the clipboard. ⌘↵ does the other one."
         case .plainText:
@@ -101,6 +107,8 @@ enum HelpTopic: String, CaseIterable, Identifiable {
             return "Adds a line break after each pasted text, so entries land on separate lines when you paste several in a row."
         case .skinTone:
             return "Choose a default skin tone in Settings → Emoji and every emoji that supports it uses that tone. ⌥⌘V picks a different tone for a single paste."
+        case .emojiPrimaryAction:
+            return "Chooses what ↵ does in Emoji & Symbols: paste into the app you were using, or only copy to the clipboard. ⌘↵ does the other one."
         case .emojiPins:
             return "Yes. Press ⌘. on an emoji to pin it. Pinned emoji show first. ⌥⌘↑ and ⌥⌘↓ change their order."
         case .frequentlyUsed:
@@ -114,9 +122,13 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .launchAtLogin:
             return "Starts Tamarind automatically when you log in, so the hotkeys always work."
         case .network:
-            return "No. Tamarind has no network access at all. macOS blocks it from making any connection."
+            return "Not by default. Everything runs locally unless you turn on Link Previews in Settings, which fetches only the title and icon for http/https links you preview."
         case .storage:
             return "Only on this Mac, inside Tamarind's own private folder. Nothing is synced or uploaded."
+        case .sendFeedback:
+            return "It opens a new GitHub issue in your browser labeled feedback, prefilled only with your Tamarind version and macOS version—never anything from your clipboard."
+        case .autoUpdates:
+            return "Off by default. Checks the selected Update Channel (Stable by default) on GitHub Releases, installs the .dmg into Applications, and permanently deletes the .dmg afterward. To roll back to an older version, reinstall it manually."
         }
     }
 }
@@ -212,8 +224,8 @@ struct FAQView: View {
 
 struct PrivacyView: View {
     private let points: [(String, String, String)] = [
-        ("wifi.slash", "No internet, ever",
-         "Tamarind can't connect to the internet. macOS blocks it. There are no accounts, analytics, crash reports or update checks."),
+        ("wifi.slash", "Offline by default",
+         "Tamarind makes no network requests by default—no accounts, analytics, crash reports or update checks. If you turn on Link Previews in Settings, Apple's LinkPresentation fetches only the page title and icon for http/https links you preview."),
         ("internaldrive", "Your data stays on this Mac",
          "Your clipboard history, pinned items and emoji choices are saved only in Tamarind's private folder on this Mac. Nothing is synced or uploaded."),
         ("text.viewfinder", "Text in images is read on your Mac",
@@ -243,5 +255,54 @@ struct PrivacyView: View {
             .padding(24)
         }
         .frame(width: 480, height: 520)
+    }
+}
+
+struct AboutView: View {
+    var compact = false
+
+    private var version: String {
+        let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+        return "Version \(short) (\(build))"
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if let icon = NSApp.applicationIconImage {
+                Image(nsImage: icon).resizable().frame(width: compact ? 56 : 72, height: compact ? 56 : 72)
+            }
+            Text("Tamarind").font(.title2.weight(.bold))
+            Text(version).font(.caption).foregroundStyle(.secondary)
+            Text("Private keyboard-driven Clipboard History and Emoji & Symbols for macOS.")
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Divider().padding(.vertical, 2)
+
+            VStack(spacing: 8) {
+                Text("Support Tamarind").font(.system(size: 12, weight: .semibold))
+                HStack(spacing: 10) {
+                    Button("GitHub Sponsors") {
+                        NSWorkspace.shared.open(URL(string: "https://github.com/sponsors/BrajBliss")!)
+                    }
+                    Button("Buy Me a Coffee") {
+                        NSWorkspace.shared.open(URL(string: "https://buymeacoffee.com/brajbliss")!)
+                    }
+                }
+            }
+
+            Divider().padding(.vertical, 2)
+
+            Text("Licensed under GNU AGPL-3.0. The Tamarind name and icon are reserved for this project; if you have any copyright or legal concern, please open an issue on GitHub.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(compact ? 8 : 24)
+        .frame(maxWidth: compact ? .infinity : 360)
     }
 }

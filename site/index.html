@@ -56,6 +56,11 @@
   nav .links { display: flex; gap: 26px; color: var(--muted); font-size: 14px; }
   nav .links a { transition: color .2s; }
   nav .links a:hover { color: var(--text); }
+  .nav-actions { display: flex; align-items: center; gap: 8px; }
+  .menu-btn { display: none; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,240,230,.06); color: var(--text); place-items: center; cursor: pointer; }
+  .mobile-menu { display: none; position: sticky; top: 76px; z-index: 9; max-width: 1080px; margin: 8px auto 0; padding: 12px 16px; border-radius: 16px; background: var(--glass-strong); border: 1px solid var(--line-strong); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); flex-direction: column; gap: 10px; font-size: 14px; color: var(--muted); }
+  .mobile-menu.open { display: flex; }
+  .mobile-menu a:hover { color: var(--text); }
 
   .btn {
     display: inline-flex; align-items: center; gap: 10px; padding: 14px 24px; border-radius: 14px; font: 600 15px/1 inherit;
@@ -190,6 +195,7 @@
     .body { grid-template-columns: 1fr; } .preview { display: none; }
     .grid { grid-template-columns: repeat(5, 1fr); }
     nav .links { display: none; }
+    .menu-btn { display: inline-grid; }
   }
   @media (max-width: 560px) { .bento, .privacy { grid-template-columns: 1fr; } }
   @media (prefers-reduced-motion: reduce) {
@@ -216,8 +222,22 @@
       GitHub
     </a>
   </div>
-  <button class="btn primary small download">Download</button>
+  <div class="nav-actions">
+    <button class="btn primary small download">Download</button>
+    <button class="menu-btn" id="menu-btn" aria-label="Toggle menu" aria-expanded="false">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+    </button>
+  </div>
 </nav>
+<div class="mobile-menu" id="mobile-menu">
+  <a href="#clipboard">Clipboard</a>
+  <a href="#emoji">Emoji</a>
+  <a href="#privacy">Privacy</a>
+  <a href="#faq">FAQ</a>
+  <a href="#pricing">Pricing</a>
+  <a href="#changelog">Changelog</a>
+  <a href="https://github.com/BrajBliss/tamarind" target="_blank" rel="noopener">GitHub</a>
+</div>
 
 <header class="hero">
   <img class="hero-icon" src="icon.png" alt="Tamarind app icon">
@@ -290,7 +310,7 @@ Due: April 15</pre>
     <div class="card wide reveal"><div class="glyph">🪄</div><h3>Paste Sequentially</h3><p>One hotkey pastes your last copies one after another, newest first. Made for filling in forms.</p><div class="seq"><span>Name</span><span>Email</span><span>Address</span><span>Phone</span></div></div>
     <div class="card reveal"><div class="glyph">📌</div><h3>Pin the keepers</h3><p>Addresses, snippets, the link you always need. Pinned entries stay on top.</p></div>
     <div class="card reveal"><div class="glyph">🧼</div><h3>Plain text on demand</h3><p><kbd>⇧</kbd><kbd>⌘</kbd><kbd>V</kbd> drops fonts and colors so pasted text fits in.</p></div>
-    <div class="card reveal"><div class="glyph">🗂️</div><h3>Filter by type</h3><p><kbd>⌘</kbd><kbd>P</kbd> narrows to images, links, files, emails or colors.</p></div>
+    <div class="card reveal"><div class="glyph">🔗</div><h3>Opt-in Link Previews</h3><p>Off by default. Turn on in Settings to fetch page titles &amp; icons for copied links.</p></div>
   </div>
 </section>
 
@@ -301,7 +321,7 @@ Due: April 15</pre>
       <h2>An emoji picker that keeps up with you.</h2>
       <p class="lead">Press <kbd>⌃</kbd><kbd>⌘</kbd><kbd>E</kbd> anywhere. Search more than 3,400 emoji and symbols by name, by keyword or by words you add yourself.</p>
       <ul class="checks">
-        <li>Each emoji sits on a soft tint of its own color</li>
+        <li>Each emoji glows with a soft tint of its own color</li>
         <li>Pinned and frequently used emoji at the top</li>
         <li>A default skin tone, or a different one for a single paste</li>
         <li>Your own keywords: make “ship” find 🚀</li>
@@ -323,7 +343,7 @@ Due: April 15</pre>
     <p class="lead">Your clipboard holds passwords, addresses and private messages, so Tamarind was built never to touch the internet.</p>
   </div>
   <div class="privacy reveal">
-    <div><div class="glyph">📡</div><h3>No internet access</h3><p>macOS blocks Tamarind from making any connection at all.</p></div>
+    <div><div class="glyph">📡</div><h3>Offline by default</h3><p>No connections unless you opt into Link Previews in Settings (fetches only page title &amp; icon).</p></div>
     <div><div class="glyph">💾</div><h3>Stays on your Mac</h3><p>History is kept in Tamarind's private folder. Nothing syncs or uploads.</p></div>
     <div><div class="glyph">🔐</div><h3>Skips passwords</h3><p>Password manager copies are never saved, and you can exclude any app.</p></div>
     <div><div class="glyph">🙈</div><h3>No tracking</h3><p>No accounts, no analytics, no crash reports.</p></div>
@@ -355,7 +375,7 @@ Due: April 15</pre>
   <div class="faq reveal">
     <details><summary>Why does it ask for Accessibility access?</summary><p>macOS only lets an app paste into another app (by pressing ⌘V for you) with that permission. Without it, Tamarind still copies, and you press ⌘V yourself.</p></details>
     <details><summary>What is Paste Sequentially?</summary><p>A hotkey that pastes your history one entry at a time: the newest first, then the one before it, and so on. Handy for filling in a form from several things you just copied.</p></details>
-    <details><summary>Does it ever use the internet?</summary><p>No. It runs in Apple's App Sandbox without network access, so it can't connect anywhere.</p></details>
+    <details><summary>Does it ever use the internet?</summary><p>Not by default. Everything runs locally unless you turn on Link Previews in Settings, which uses Apple's LinkPresentation on your Mac to fetch only the page title and icon for http/https links you preview.</p></details>
     <details><summary>Does it work on Intel Macs?</summary><p>No. Tamarind is built only for Apple silicon and macOS 27 or later.</p></details>
     <details><summary>Where is my data stored?</summary><p>Only on your Mac, in Tamarind's own private folder. You can delete a single entry, a time range or everything from inside the app.</p></details>
   </div>
@@ -370,7 +390,7 @@ Due: April 15</pre>
   <div class="privacy reveal" style="grid-template-columns: repeat(3, 1fr);">
     <div><div class="glyph">💚</div><h3>$0 forever</h3><p>Every feature—Clipboard History, OCR search, Paste Sequentially, and Emoji &amp; Symbols—is included.</p></div>
     <div><div class="glyph">🔓</div><h3>Open source</h3><p>Inspect the Swift code yourself or build from source on <a href="https://github.com/BrajBliss/tamarind" target="_blank" rel="noopener" style="color: var(--accent); text-decoration: underline;">GitHub</a>.</p></div>
-    <div><div class="glyph">🤝</div><h3>Contribute</h3><p>Want to suggest a fix or feature? Open an issue or discussion on the repo.</p></div>
+    <div><div class="glyph">🤝</div><h3>Support</h3><p>Open an issue on GitHub, or support development via <a href="https://github.com/sponsors/BrajBliss" target="_blank" rel="noopener" style="color: var(--accent); text-decoration: underline;">GitHub Sponsors</a> or <a href="https://buymeacoffee.com/brajbliss" target="_blank" rel="noopener" style="color: var(--accent); text-decoration: underline;">Buy Me a Coffee</a>.</p></div>
   </div>
 </section>
 
@@ -381,7 +401,8 @@ Due: April 15</pre>
     <p class="lead">Release builds and notes are published on <a href="https://github.com/BrajBliss/tamarind/releases" style="color: var(--accent); text-decoration: underline;">GitHub Releases</a> across Alpha, Preview, Beta, RC, and Stable channels.</p>
   </div>
   <div class="faq reveal">
-    <details open><summary>v1.0.0 — Initial release</summary><p>Clipboard History (⌥⌘V) with search, pinning, renaming, type filters, Paste Sequentially, and on-device image OCR; Emoji &amp; Symbols (⌃⌘E) with per-emoji color tints, skin tones, and custom keywords; App Sandbox with zero network access.</p></details>
+    <details open><summary>v1.1.0 — Polish, Link Previews &amp; In-App Updates</summary><p>Added opt-in Link Previews, Update Channel picker with in-app .dmg updater, Emoji Primary Action, radial emoji hue glow, Settings → About tab with Sponsors/Buy Me a Coffee &amp; Send Feedback…, plus keyboard scroll and search ⌘A fixes.</p></details>
+    <details><summary>v1.0.0 — Initial release</summary><p>Clipboard History (⌥⌘V) with search, pinning, renaming, type filters, Paste Sequentially, and on-device image OCR; Emoji &amp; Symbols (⌃⌘E) with per-emoji color tints, skin tones, and custom keywords; App Sandbox.</p></details>
   </div>
 </section>
 
@@ -399,6 +420,15 @@ Due: April 15</pre>
 
 <script>
   document.querySelectorAll('.download').forEach(b => b.addEventListener('click', () => window.open('https://github.com/BrajBliss/tamarind/releases/latest', '_blank', 'noopener')));
+  const menuBtn = document.getElementById('menu-btn'), mobileMenu = document.getElementById('mobile-menu');
+  menuBtn?.addEventListener('click', () => {
+    const open = mobileMenu.classList.toggle('open');
+    menuBtn.setAttribute('aria-expanded', open);
+  });
+  mobileMenu?.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+    mobileMenu.classList.remove('open');
+    menuBtn.setAttribute('aria-expanded', 'false');
+  }));
   document.getElementById('year').textContent = new Date().getFullYear();
 
   const tabs = document.querySelectorAll('.tabs button');

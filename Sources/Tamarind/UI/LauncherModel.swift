@@ -90,7 +90,21 @@ class LauncherModel: ObservableObject, PanelKeyHandler {
             action.run()
             return true
         }
+        if handleTextEditingShortcut(event) { return true }
         return handleNavigation(event)
+    }
+
+    private func handleTextEditingShortcut(_ event: NSEvent) -> Bool {
+        let mods = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        guard mods == .command, let key = event.charactersIgnoringModifiers?.lowercased() else { return false }
+        switch key {
+        case "a": return NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil)
+        case "c": return NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: nil)
+        case "v": return NSApp.sendAction(#selector(NSText.paste(_:)), to: nil, from: nil)
+        case "x": return NSApp.sendAction(#selector(NSText.cut(_:)), to: nil, from: nil)
+        case "z": return NSApp.sendAction(Selector(("undo:")), to: nil, from: nil)
+        default: return false
+        }
     }
 
     /// While the action panel is open, typing filters actions instead of the main list.

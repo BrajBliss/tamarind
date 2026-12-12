@@ -2,16 +2,25 @@
 
 All notable changes to Tamarind are documented in this file.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-13
 
 ### Added
-- Automated unit tests (`TamarindTests`) for clipboard classification, retention pruning, sequential paste ordering, emoji search/navigation, and hue detection.
-- GitHub Actions CI, multi-channel release workflow (`alpha` → `preview` → `beta` → `rc` → `stable`), and GitHub Pages deployment for `site/`.
-- `VERSION` file read by `scripts/build-app.sh`.
+- Opt-in **Link Previews** (`LinkPresentation`, off by default) for copied `http`/`https` links in Clipboard History.
+- **Update Channel** picker (defaults to **Stable**) and in-app `.dmg` updater with live progress bar that cleans up the `.dmg` after installation.
+- **About** tab in Settings with version info, GNU AGPL-3.0 / brand notice, **GitHub Sponsors**, **Buy Me a Coffee**, **Help & FAQ**, **Privacy**, and **Send Feedback…** (`feedback` label).
+- **Emoji Primary Action** setting (Paste to Active App vs Copy to Clipboard).
+- Conditional Developer ID signing & notarization in `.github/workflows/release.yml`, automated `.dmg` + `.zip` packaging, docs-to-wiki sync, and mobile hamburger navigation on `site/index.html`.
 
-## [1.0.0] - 2026-12-13
+### Fixed
+- Emoji grid keyboard scrolling (`ScrollViewReader` row tracking).
+- `⌘A`, `⌘C`, `⌘V`, `⌘X`, `⌘Z` editing shortcuts in launcher search fields.
+- Radial per-emoji hue glow behind each emoji instead of tinting the full cell.
+- Settings `TabView` top padding overlap.
+
+## [1.0.0] - 2026-12-12
 
 ### Added
 - **Clipboard History** (`⌥⌘V`): searchable list and preview, pinning (`⌘.`), renaming (`⌘E`), type filtering (`⌘P`), bulk delete (`⇧⌘X`), plain-text paste (`⇧⌘V`), Paste Sequentially, and on-device OCR text recognition in images.
-- **Emoji & Symbols** (`⌃⌘E`): 8-column grid with per-emoji color tints, pinning, frequently used, skin tones (`⌥⌘V`), custom keywords (`⌘E`), and paste-and-reopen (`⇧⌘↵`).
-- **Privacy & Sandbox**: App Sandbox with zero network entitlements, automatic exclusion of concealed/transient password manager copies, and configurable Disabled Applications.
+- **Emoji & Symbols** (`⌃⌘E`): 8-column grid, pinning, frequently used, skin tones (`⌥⌘V`), custom keywords (`⌘E`), and paste-and-reopen (`⇧⌘↵`).
+- **Privacy & Sandbox**: App Sandbox, automatic exclusion of concealed/transient password manager copies, and configurable Disabled Applications.
+- Automated unit tests (`TamarindTests`), CI/release/Pages workflows, and `docs/` architecture & release guides.

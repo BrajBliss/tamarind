@@ -137,7 +137,11 @@ final class EmojiModel: LauncherModel {
 
     func primary() {
         guard let emoji = selectedEmoji else { return }
-        paste(output(emoji), emoji)
+        if prefs.emojiPrimaryAction == .paste {
+            paste(output(emoji), emoji)
+        } else {
+            copy(output(emoji), emoji)
+        }
     }
 
     func paste(_ text: String, _ emoji: Emoji, keepOpen: Bool = false) {
@@ -183,9 +187,14 @@ final class EmojiModel: LauncherModel {
         guard let emoji = selectedEmoji else { return [] }
         let text = output(emoji)
         let pasteTitle = "Paste to \(targetAppName ?? "Active App")"
-        var actions = [
-            PanelAction(title: pasteTitle, icon: "doc.on.clipboard", shortcut: .enter) { [weak self] in self?.paste(text, emoji) },
-            PanelAction(title: "Copy to Clipboard", icon: "doc.on.doc", shortcut: .cmdEnter) { [weak self] in self?.copy(text, emoji) },
+        let pasteFirst = prefs.emojiPrimaryAction == .paste
+        let pasteAction = PanelAction(title: pasteTitle, icon: "doc.on.clipboard", shortcut: pasteFirst ? .enter : .cmdEnter) { [weak self] in
+            self?.paste(text, emoji)
+        }
+        let copyAction = PanelAction(title: "Copy to Clipboard", icon: "doc.on.doc", shortcut: pasteFirst ? .cmdEnter : .enter) { [weak self] in
+            self?.copy(text, emoji)
+        }
+        var actions = (pasteFirst ? [pasteAction, copyAction] : [copyAction, pasteAction]) + [
             PanelAction(title: "Paste and Keep Window Open", icon: "macwindow.on.rectangle", shortcut: .shiftCmdEnter) { [weak self] in
                 self?.paste(text, emoji, keepOpen: true)
             },

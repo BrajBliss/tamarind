@@ -34,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.global(qos: .utility).async { _ = EmojiData.groups }
 
         if !Paster.isTrusted { Paster.requestAccess() }
+        if prefs.checkForUpdatesAutomatically { UpdateChecker.shared.checkForUpdates(silent: true) }
     }
 
     private func setUpStatusItem() {
@@ -47,11 +48,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let clipboard = NSMenuItem(title: "Clipboard History  \(prefs.clipboardHotKey.displayString)", action: #selector(showClipboard), keyEquivalent: "")
         let emoji = NSMenuItem(title: "Search Emoji & Symbols  \(prefs.emojiHotKey.displayString)", action: #selector(showEmoji), keyEquivalent: "")
         let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
-        let faq = NSMenuItem(title: "Help & FAQ", action: #selector(openFAQ), keyEquivalent: "")
-        let privacy = NSMenuItem(title: "Privacy", action: #selector(openPrivacy), keyEquivalent: "")
         let quit = NSMenuItem(title: "Quit Tamarind", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        [clipboard, emoji, settings, faq, privacy].forEach { $0.target = self }
-        menu.items = [clipboard, emoji, .separator(), settings, faq, privacy, .separator(), quit]
+        [clipboard, emoji, settings].forEach { $0.target = self }
+        menu.items = [clipboard, emoji, .separator(), settings, .separator(), quit]
         statusItem.menu = menu
     }
 
@@ -92,6 +91,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func openSettings() { show(window: "settings", title: "Tamarind Settings") { SettingsView() } }
     @objc func openFAQ() { show(window: "faq", title: "Tamarind Help & FAQ") { FAQView() } }
     @objc func openPrivacy() { show(window: "privacy", title: "Tamarind Privacy") { PrivacyView() } }
+    @objc func checkForUpdates() { UpdateChecker.shared.checkForUpdates(silent: false) }
+
+    @objc func openAbout() { show(window: "about", title: "About Tamarind") { AboutView() } }
+
+    @objc func sendFeedback() {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+        let os = ProcessInfo.processInfo.operatingSystemVersionString
+        let body = "**Tamarind:** \(version) (\(build))\n**macOS:** \(os)\n\n<!-- Describe your feedback or issue below (no clipboard data is included) -->\n"
+        var components = URLComponents(string: "https://github.com/BrajBliss/tamarind/issues/new")!
+        components.queryItems = [
+            URLQueryItem(name: "labels", value: "feedback"),
+            URLQueryItem(name: "title", value: "[Feedback] "),
+            URLQueryItem(name: "body", value: body),
+        ]
+        if let url = components.url { NSWorkspace.shared.open(url) }
+    }
 
     private func show<Content: View>(window key: String, title: String, content: () -> Content) {
         let window = windows[key] ?? {
