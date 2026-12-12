@@ -50,8 +50,8 @@ History lives in the sandbox container: `~/Library/Containers/app.tamarind/Data/
 Run unit tests locally with `swift test`.
 
 - **Repository:** [BrajBliss/tamarind](https://github.com/BrajBliss/tamarind)
-- **Docs:** [docs/README.md](docs/README.md) (architecture diagrams, release flow, and GitHub setup)
+- **Docs:** [docs/index.md](docs/index.md) (primary documentation index, architecture diagrams, release flow, and GitHub setup)
 - **Branches:** `feature/*` → `main` → `alpha` → `preview` → `beta` → `rc` → `stable`
 - **PRs:** All PRs require passing CI (`Build & Unit Tests`) and owner approval before merging.
 - **Releases:** Merging into `alpha`, `preview`, `beta`, `rc`, or `stable` triggers `.github/workflows/release.yml` to build `Tamarind.app`, attach the `.zip`, and publish a GitHub Release using notes from `CHANGELOG.md` and the version in `VERSION`.
-- **License note:** Source code is licensed under GNU AGPL-3.0 (`LICENSE`). The Tamarind name and icon are final and not covered for third-party redistribution under the Tamarind brand.
+- **License & brand note:** Source code is licensed under GNU AGPL-3.0 (`LICENSE`). The Tamarind name and icon are intended to stay specific to this project and are not meant for third-party redistribution under the Tamarind brand. However, if you hold rights to the Tamarind name, icon, or anything else in this repository, or have any copyright or legal concern, please open an issue on [GitHub](https://github.com/BrajBliss/tamarind/issues) to let the maintainer know—we do not have the resources for a legal dispute and will promptly review and resolve, rename, or remove anything if needed.

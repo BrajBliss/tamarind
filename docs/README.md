@@ -1,6 +1,6 @@
 # Tamarind Documentation
 
-Welcome to the Tamarind repository ([BrajBliss/tamarind](https://github.com/BrajBliss/tamarind)).
+Start at the **[Documentation Index](index.md)** for the full organized map of [BrajBliss/tamarind](https://github.com/BrajBliss/tamarind).
 
 | Document | Covers |
 |---|---|
