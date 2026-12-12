@@ -70,9 +70,12 @@ jobs:
 
       - name: Package DMG & zip
         run: |
-          mkdir -p dist
+          mkdir -p dist/dmg-stage
           TAG="${{ steps.meta.outputs.tag }}"
-          hdiutil create -volname "Tamarind" -srcfolder build/Tamarind.app -ov -format UDZO "dist/Tamarind-${TAG}-arm64.dmg"
+          cp -R build/Tamarind.app dist/dmg-stage/
+          ln -s /Applications dist/dmg-stage/Applications
+          hdiutil create -volname "Tamarind" -srcfolder dist/dmg-stage -ov -format UDZO "dist/Tamarind-${TAG}-arm64.dmg"
+          rm -rf dist/dmg-stage
           ditto -c -k --sequesterRsrc --keepParent build/Tamarind.app "dist/Tamarind-${TAG}-arm64.zip"
 
       - name: Extract changelog notes

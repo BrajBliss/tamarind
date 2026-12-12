@@ -375,6 +375,7 @@ Due: April 15</pre>
   <div class="faq reveal">
     <details><summary>Why does it ask for Accessibility access?</summary><p>macOS only lets an app paste into another app (by pressing ⌘V for you) with that permission. Without it, Tamarind still copies, and you press ⌘V yourself.</p></details>
     <details><summary>What is Paste Sequentially?</summary><p>A hotkey that pastes your history one entry at a time: the newest first, then the one before it, and so on. Handy for filling in a form from several things you just copied.</p></details>
+    <details><summary>macOS says "Apple could not verify…" when opening Tamarind</summary><p>Drag <strong>Tamarind.app</strong> into <strong>Applications</strong> first (don't run it directly from the disk image). Try opening it once, click <strong>Done</strong>, then open <strong>System Settings → Privacy &amp; Security</strong>, scroll to <strong>Security</strong>, click <strong>Open Anyway</strong>, confirm with your password/Touch ID, and click <strong>Open</strong>.</p></details>
     <details><summary>Does it ever use the internet?</summary><p>Not by default. Everything runs locally unless you turn on Link Previews in Settings, which uses Apple's LinkPresentation on your Mac to fetch only the page title and icon for http/https links you preview.</p></details>
     <details><summary>Does it work on Intel Macs?</summary><p>No. Tamarind is built only for Apple silicon and macOS 27 or later.</p></details>
     <details><summary>Where is my data stored?</summary><p>Only on your Mac, in Tamarind's own private folder. You can delete a single entry, a time range or everything from inside the app.</p></details>
@@ -401,7 +402,8 @@ Due: April 15</pre>
     <p class="lead">Release builds and notes are published on <a href="https://github.com/BrajBliss/tamarind/releases" style="color: var(--accent); text-decoration: underline;">GitHub Releases</a> across Alpha, Preview, Beta, RC, and Stable channels.</p>
   </div>
   <div class="faq reveal">
-    <details open><summary>v1.1.0 — Polish, Link Previews &amp; In-App Updates</summary><p>Added opt-in Link Previews, Update Channel picker with in-app .dmg updater, Emoji Primary Action, radial emoji hue glow, Settings → About tab with Sponsors/Buy Me a Coffee &amp; Send Feedback…, plus keyboard scroll and search ⌘A fixes.</p></details>
+    <details open><summary>v1.1.1 — DMG Applications link &amp; Gatekeeper guide</summary><p>Added an Applications shortcut inside the release .dmg for drag-to-install, plus macOS Privacy &amp; Security ("Open Anyway") instructions in the FAQ and README.</p></details>
+    <details><summary>v1.1.0 — Polish, Link Previews &amp; In-App Updates</summary><p>Added opt-in Link Previews, Update Channel picker with in-app .dmg updater, Emoji Primary Action, radial emoji hue glow, Settings → About tab with Sponsors/Buy Me a Coffee &amp; Send Feedback…, plus keyboard scroll and search ⌘A fixes.</p></details>
     <details><summary>v1.0.0 — Initial release</summary><p>Clipboard History (⌥⌘V) with search, pinning, renaming, type filters, Paste Sequentially, and on-device image OCR; Emoji &amp; Symbols (⌃⌘E) with per-emoji color tints, skin tones, and custom keywords; App Sandbox.</p></details>
   </div>
 </section>

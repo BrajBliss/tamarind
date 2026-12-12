@@ -2,6 +2,12 @@
 
 All notable changes to Tamarind are documented in this file.
 
+## [1.1.1] - 2026-12-13
+
+### Fixed
+- Added an `/Applications` symlink inside the release `.dmg` so dragging `Tamarind.app` to Applications works as expected.
+- Added macOS Gatekeeper ("Apple could not verify…" → **System Settings → Privacy & Security → Open Anyway**) instructions to `README.md` and `site/index.html`.
+
 ## [1.1.0] - 2026-12-13
 
 ### Added
