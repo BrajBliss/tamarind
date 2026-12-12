@@ -10,6 +10,7 @@ Primary navigation hub for [BrajBliss/tamarind](https://github.com/BrajBliss/tam
 | **Release Process & GitHub Setup** | [release-process.md](release-process.md) | `main → alpha → preview → beta → rc → stable` flow, Rulesets, and GitHub Pages guide |
 | **Design System** | [../DESIGN.md](../DESIGN.md) | Visual tokens (`Theme.swift`), Liquid Glass rules, icon generation, and copy guidelines |
 | **Project Overview** | [../README.md](../README.md) | Build & run steps, keyboard shortcuts, privacy, data location, and license/brand note |
+| **Contributing** | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Collaborator PR access, local tests, code rules, and release channels |
 | **Changelog** | [../CHANGELOG.md](../CHANGELOG.md) | Version history and release notes |
 
 ## Automation & Source
