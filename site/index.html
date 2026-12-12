@@ -323,7 +323,7 @@ Due: April 15</pre>
     <p class="lead">Your clipboard holds passwords, addresses and private messages, so Tamarind was built never to touch the internet.</p>
   </div>
   <div class="privacy reveal">
-    <div><div class="glyph">📡</div><h3>No internet access</h3><p>macOS blocks Tamarind from making any connection at all.</p></div>
+    <div><div class="glyph">📡</div><h3>Offline by default</h3><p>No connections unless you opt into Link Previews in Settings (fetches only page title &amp; icon).</p></div>
     <div><div class="glyph">💾</div><h3>Stays on your Mac</h3><p>History is kept in Tamarind's private folder. Nothing syncs or uploads.</p></div>
     <div><div class="glyph">🔐</div><h3>Skips passwords</h3><p>Password manager copies are never saved, and you can exclude any app.</p></div>
     <div><div class="glyph">🙈</div><h3>No tracking</h3><p>No accounts, no analytics, no crash reports.</p></div>
@@ -355,7 +355,7 @@ Due: April 15</pre>
   <div class="faq reveal">
     <details><summary>Why does it ask for Accessibility access?</summary><p>macOS only lets an app paste into another app (by pressing ⌘V for you) with that permission. Without it, Tamarind still copies, and you press ⌘V yourself.</p></details>
     <details><summary>What is Paste Sequentially?</summary><p>A hotkey that pastes your history one entry at a time: the newest first, then the one before it, and so on. Handy for filling in a form from several things you just copied.</p></details>
-    <details><summary>Does it ever use the internet?</summary><p>No. It runs in Apple's App Sandbox without network access, so it can't connect anywhere.</p></details>
+    <details><summary>Does it ever use the internet?</summary><p>Not by default. Everything runs locally unless you turn on Link Previews in Settings, which uses Apple's LinkPresentation on your Mac to fetch only the page title and icon for http/https links you preview.</p></details>
     <details><summary>Does it work on Intel Macs?</summary><p>No. Tamarind is built only for Apple silicon and macOS 27 or later.</p></details>
     <details><summary>Where is my data stored?</summary><p>Only on your Mac, in Tamarind's own private folder. You can delete a single entry, a time range or everything from inside the app.</p></details>
   </div>

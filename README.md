@@ -45,7 +45,7 @@ The menu bar icon has **Help & FAQ** and **Privacy**. Settings rows have a ⓘ; 
 
 ## Privacy
 
-Tamarind has no network access. It runs in the App Sandbox without the network entitlements, and it has no update check, crash reporting, feedback or analytics. Text recognition in images uses on-device Vision. To update it, pull the changes and run the build script again.
+Tamarind is offline by default. It runs in the App Sandbox and has no accounts, update checks, crash reporting, or analytics. Text recognition in images uses on-device Vision. If you opt into **Link Previews** in Settings, Tamarind uses Apple's `LinkPresentation` (`network.client`) solely to fetch the page title and icon for `http`/`https` links you preview; nothing else ever touches the network.
 
 If macOS asks whether Tamarind may paste from other apps, choose **Always Allow**. Reading the clipboard is the whole point of the app.
 

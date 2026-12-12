@@ -200,6 +200,8 @@ private struct ClipIcon: View {
 private struct ClipPreview: View {
     var item: ClipItem
     var store: ClipboardStore
+    @ObservedObject private var prefs = Preferences.shared
+    @StateObject private var linkPreview = LinkPreviewLoader()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -253,11 +255,25 @@ private struct ClipPreview: View {
             }
         default:
             ScrollView {
-                Text(item.text ?? "")
-                    .font(.system(size: 13))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(14)
+                VStack(alignment: .leading, spacing: 10) {
+                    if item.kind == .link && prefs.linkPreviews {
+                        LinkPreviewCard(loader: linkPreview)
+                    }
+                    Text(item.text ?? "")
+                        .font(.system(size: 13))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(14)
+            }
+            .onAppear {
+                if item.kind == .link { linkPreview.load(urlString: item.text) }
+            }
+            .onChange(of: item.id) { _, _ in
+                if item.kind == .link { linkPreview.load(urlString: item.text) }
+            }
+            .onChange(of: prefs.linkPreviews) { _, _ in
+                if item.kind == .link { linkPreview.load(urlString: item.text) }
             }
         }
     }
@@ -296,5 +312,54 @@ private struct ClipPreview: View {
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
         return formatter.string(from: date)
+    }
+}
+
+private struct LinkPreviewCard: View {
+    @ObservedObject var loader: LinkPreviewLoader
+
+    var body: some View {
+        if let data = loader.data {
+            HStack(spacing: Theme.Spacing.l) {
+                if let icon = data.icon {
+                    Image(nsImage: icon)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 28, height: 28)
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
+                } else {
+                    Image(systemName: "link")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 28, height: 28)
+                        .background(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).fill(Theme.Palette.fillMuted))
+                }
+                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                    if let title = data.title, !title.isEmpty {
+                        Text(title)
+                            .font(Theme.Typography.bodyStrong)
+                            .lineLimit(2)
+                    }
+                    Text(data.host)
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(Theme.Spacing.l)
+            .background(RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous).fill(Theme.Palette.fillSubtle))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous).stroke(Theme.Palette.hairline, lineWidth: 1))
+        } else if loader.isLoading {
+            HStack(spacing: Theme.Spacing.m) {
+                ProgressView().controlSize(.small)
+                Text("Loading link preview…")
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(Theme.Spacing.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous).fill(Theme.Palette.fillSubtle))
+        }
     }
 }

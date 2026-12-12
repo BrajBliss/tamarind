@@ -94,32 +94,26 @@ private struct Modal<Content: View>: View {
 
 private struct EmojiGrid: View {
     @ObservedObject var model: EmojiModel
-    private let gridColumns = Array(repeating: GridItem(.flexible(), spacing: 6), count: EmojiModel.columns)
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
+                LazyVStack(alignment: .leading, spacing: 6) {
                     ForEach(Array(model.sections.enumerated()), id: \.element.id) { sectionIndex, section in
                         Text(section.title)
                             .font(Theme.Typography.sectionHeader)
                             .foregroundStyle(.secondary)
                             .padding(.top, 12)
-                            .padding(.bottom, 6)
+                            .padding(.bottom, 2)
                             .padding(.horizontal, 4)
-                        LazyVGrid(columns: gridColumns, spacing: 6) {
-                            ForEach(Array(section.emojis.enumerated()), id: \.element.e) { index, emoji in
-                                let position = GridPosition(section: sectionIndex, index: index)
-                                EmojiCell(
-                                    text: emoji.toned(Preferences.shared.skinTone),
-                                    hue: emoji.isSymbol ? nil : EmojiHue.color(for: emoji.e),
-                                    isSymbol: emoji.isSymbol,
-                                    isSelected: model.selection == position
-                                )
-                                .id("\(sectionIndex)-\(index)")
-                                .onTapGesture(count: 2) { model.selection = position; model.primary() }
-                                .simultaneousGesture(TapGesture().onEnded { model.selection = position })
-                            }
+                        ForEach(rowStarts(for: section.emojis.count), id: \.self) { rowStart in
+                            EmojiRow(
+                                model: model,
+                                sectionIndex: sectionIndex,
+                                emojis: section.emojis,
+                                rowStart: rowStart
+                            )
+                            .id("row-\(sectionIndex)-\(rowStart / EmojiModel.columns)")
                         }
                     }
                 }
@@ -127,7 +121,43 @@ private struct EmojiGrid: View {
                 .padding(.bottom, 14)
             }
             .onChange(of: model.selection) { _, position in
-                proxy.scrollTo("\(position.section)-\(position.index)")
+                let rowID = "row-\(position.section)-\(position.index / EmojiModel.columns)"
+                withAnimation(.easeOut(duration: 0.12)) {
+                    proxy.scrollTo(rowID, anchor: .center)
+                }
+            }
+        }
+    }
+
+    private func rowStarts(for count: Int) -> [Int] {
+        stride(from: 0, to: count, by: EmojiModel.columns).map { $0 }
+    }
+}
+
+private struct EmojiRow: View {
+    @ObservedObject var model: EmojiModel
+    let sectionIndex: Int
+    let emojis: [Emoji]
+    let rowStart: Int
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<EmojiModel.columns, id: \.self) { col in
+                let index = rowStart + col
+                if index < emojis.count {
+                    let emoji = emojis[index]
+                    let position = GridPosition(section: sectionIndex, index: index)
+                    EmojiCell(
+                        text: emoji.toned(Preferences.shared.skinTone),
+                        hue: emoji.isSymbol ? nil : EmojiHue.color(for: emoji.e),
+                        isSymbol: emoji.isSymbol,
+                        isSelected: model.selection == position
+                    )
+                    .onTapGesture(count: 2) { model.selection = position; model.primary() }
+                    .simultaneousGesture(TapGesture().onEnded { model.selection = position })
+                } else {
+                    Color.clear.frame(maxWidth: .infinity).frame(height: Theme.Size.emojiCell)
+                }
             }
         }
     }

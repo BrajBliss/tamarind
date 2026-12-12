@@ -3,7 +3,7 @@ import SwiftUI
 /// One place for every explanation, so the FAQ and the ⓘ hovers in Settings always say the same thing.
 enum HelpTopic: String, CaseIterable, Identifiable {
     case whatIsTamarind, clipboardHotKey, emojiHotKey, actions
-    case recording, retention, textRecognition, recognitionMode, universalClipboard
+    case recording, retention, textRecognition, recognitionMode, universalClipboard, linkPreviews
     case primaryAction, plainText, updateHistory
     case pasteSequentially, resetSequence, sequenceTimeout, sequenceNewLine
     case disabledApps, pins, rename, deleteEntries
@@ -15,7 +15,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
     var section: String {
         switch self {
         case .whatIsTamarind, .clipboardHotKey, .emojiHotKey, .actions: return "Basics"
-        case .recording, .retention, .textRecognition, .recognitionMode, .universalClipboard,
+        case .recording, .retention, .textRecognition, .recognitionMode, .universalClipboard, .linkPreviews,
              .primaryAction, .plainText, .updateHistory, .disabledApps, .pins, .rename, .deleteEntries: return "Clipboard History"
         case .pasteSequentially, .resetSequence, .sequenceTimeout, .sequenceNewLine: return "Paste Sequentially"
         case .skinTone, .emojiPins, .frequentlyUsed, .customKeywords, .pasteKeepOpen: return "Emoji & Symbols"
@@ -34,6 +34,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .textRecognition: return "What is Text Recognition?"
         case .recognitionMode: return "Fast or Accurate recognition?"
         case .universalClipboard: return "What are Universal Clipboard items?"
+        case .linkPreviews: return "How are Link Previews generated?"
         case .primaryAction: return "What does the Primary Action change?"
         case .plainText: return "What does “Prefer Pasting as Plain Text” do?"
         case .updateHistory: return "What does “Update History After Action” do?"
@@ -77,6 +78,8 @@ enum HelpTopic: String, CaseIterable, Identifiable {
             return "Fast uses less battery and works well for normal screenshots. Accurate is better at small or low-contrast text but takes more effort."
         case .universalClipboard:
             return "Things you copy on your iPhone or iPad that show up on this Mac. When this is off, they're skipped, so the history only holds what you copied here."
+        case .linkPreviews:
+            return "Off by default. When turned on, Tamarind uses Apple's LinkPresentation on your Mac to fetch only the page title and icon for http/https links you preview. Nothing else from your clipboard ever uses the internet, and previews are cached only in memory."
         case .primaryAction:
             return "Chooses what ↵ does in Clipboard History: paste into the app you were using, or only copy to the clipboard. ⌘↵ does the other one."
         case .plainText:
@@ -114,7 +117,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .launchAtLogin:
             return "Starts Tamarind automatically when you log in, so the hotkeys always work."
         case .network:
-            return "No. Tamarind has no network access at all. macOS blocks it from making any connection."
+            return "Not by default. Everything runs locally unless you turn on Link Previews in Settings, which fetches only the title and icon for http/https links you preview."
         case .storage:
             return "Only on this Mac, inside Tamarind's own private folder. Nothing is synced or uploaded."
         }
@@ -212,8 +215,8 @@ struct FAQView: View {
 
 struct PrivacyView: View {
     private let points: [(String, String, String)] = [
-        ("wifi.slash", "No internet, ever",
-         "Tamarind can't connect to the internet. macOS blocks it. There are no accounts, analytics, crash reports or update checks."),
+        ("wifi.slash", "Offline by default",
+         "Tamarind makes no network requests by default—no accounts, analytics, crash reports or update checks. If you turn on Link Previews in Settings, Apple's LinkPresentation fetches only the page title and icon for http/https links you preview."),
         ("internaldrive", "Your data stays on this Mac",
          "Your clipboard history, pinned items and emoji choices are saved only in Tamarind's private folder on this Mac. Nothing is synced or uploaded."),
         ("text.viewfinder", "Text in images is read on your Mac",

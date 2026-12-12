@@ -76,6 +76,7 @@ private struct ClipboardSettings: View {
                     } label: { HelpLabel("Recognition Mode", .recognitionMode) }
                 }
                 Toggle(isOn: $prefs.saveUniversalImmediately) { HelpLabel("Save Universal Clipboard Items Immediately", .universalClipboard) }
+                Toggle(isOn: $prefs.linkPreviews) { HelpLabel("Link Previews", .linkPreviews) }
             }
             Section("Clipboard History") {
                 Picker(selection: $prefs.primaryAction) {

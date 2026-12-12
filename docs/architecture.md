@@ -74,7 +74,7 @@ sequenceDiagram
 
 ## Sandbox & Privacy Boundaries
 
-- **Entitlements:** Only `com.apple.security.app-sandbox` and `com.apple.security.files.user-selected.read-only`.
-- **Network:** Zero network entitlements, zero networking code, zero telemetry/logs.
+- **Entitlements:** `com.apple.security.app-sandbox`, `com.apple.security.files.user-selected.read-only`, and `com.apple.security.network.client` (used only when the user opts into Link Previews).
+- **Network:** Offline by default; zero telemetry/logs. When **Link Previews** is enabled in Settings, `LinkPresentation` (`LPMetadataProvider`) fetches only the page title and icon for previewed `http`/`https` links.
 - **Data location:** `~/Library/Containers/app.tamarind/Data/Library/Application Support/Tamarind/` (`history.json` with `0600` permissions + blobs) and container `UserDefaults`.
 - **Excluded items:** Concealed/transient/auto-generated pasteboard types (`org.nspasteboard.*`, `com.agilebits.onepassword`), disabled apps (`Passwords`, `Keychain Access`), and Universal Clipboard items unless enabled.
