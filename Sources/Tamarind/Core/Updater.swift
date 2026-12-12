@@ -1,15 +1,31 @@
 import AppKit
 import Foundation
+import SwiftUI
 
-/// Checks GitHub Releases for the selected channel and installs the update .dmg in-app.
-final class UpdateChecker {
+/// Checks GitHub Releases for the selected channel and installs the update .dmg with a progress UI.
+final class UpdateChecker: NSObject, ObservableObject, URLSessionDownloadDelegate {
     static let shared = UpdateChecker()
-    private init() {}
+
+    enum State: Equatable {
+        case idle
+        case checking
+        case upToDate(version: String, channel: UpdateChannel)
+        case available(latest: String, current: String, dmgURL: URL?, fallbackURL: String)
+        case downloading(progress: Double)
+        case installing
+        case failed(String)
+    }
+
+    @Published private(set) var state: State = .idle
+
+    private var window: NSWindow?
+    private var downloadTask: URLSessionDownloadTask?
+    private var fallbackURL: String = "https://github.com/BrajBliss/tamarind/releases"
+    private lazy var session = URLSession(configuration: .default, delegate: self, delegateQueue: nil)
 
     private struct Release: Decodable {
         let tag_name: String
         let html_url: String
-        let prerelease: Bool
         let draft: Bool
         let assets: [Asset]
 
@@ -21,6 +37,13 @@ final class UpdateChecker {
 
     func checkForUpdates(silent: Bool) {
         let channel = Preferences.shared.updateChannel
+        if !silent {
+            DispatchQueue.main.async {
+                self.state = .checking
+                self.showWindow()
+            }
+        }
+
         let endpoint = channel == .stable
             ? "https://api.github.com/repos/BrajBliss/tamarind/releases/latest"
             : "https://api.github.com/repos/BrajBliss/tamarind/releases?per_page=20"
@@ -34,7 +57,7 @@ final class UpdateChecker {
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard status == 200, let data else {
                 if !silent {
-                    DispatchQueue.main.async { self.showUpToDateAlert(current: self.currentVersion, channel: channel) }
+                    DispatchQueue.main.async { self.state = .upToDate(version: self.currentVersion, channel: channel) }
                 }
                 return
             }
@@ -50,7 +73,7 @@ final class UpdateChecker {
 
             guard let release else {
                 if !silent {
-                    DispatchQueue.main.async { self.showUpToDateAlert(current: self.currentVersion, channel: channel) }
+                    DispatchQueue.main.async { self.state = .upToDate(version: self.currentVersion, channel: channel) }
                 }
                 return
             }
@@ -59,14 +82,91 @@ final class UpdateChecker {
             let current = self.currentVersion
             DispatchQueue.main.async {
                 if Self.isNewer(latest, than: current) {
-                    let dmgURL = release.assets.first(where: { $0.name.hasSuffix(".dmg") })?.browser_download_url
-                    self.showUpdateAvailableAlert(latest: latest, current: current, dmgURL: dmgURL, fallbackURL: release.html_url)
+                    let dmgURL = release.assets.first(where: { $0.name.hasSuffix(".dmg") }).flatMap { URL(string: $0.browser_download_url) }
+                    self.fallbackURL = release.html_url
+                    self.state = .available(latest: latest, current: current, dmgURL: dmgURL, fallbackURL: release.html_url)
+                    if silent { self.showWindow() }
                 } else if !silent {
-                    self.showUpToDateAlert(current: current, channel: channel)
+                    self.state = .upToDate(version: current, channel: channel)
                 }
             }
         }.resume()
     }
+
+    func install(from url: URL) {
+        DispatchQueue.main.async {
+            self.state = .downloading(progress: 0)
+            self.showWindow()
+        }
+        downloadTask?.cancel()
+        downloadTask = session.downloadTask(with: url)
+        downloadTask?.resume()
+    }
+
+    func cancelDownload() {
+        downloadTask?.cancel()
+        downloadTask = nil
+        window?.close()
+        state = .idle
+    }
+
+    func closeWindow() {
+        window?.close()
+    }
+
+    // MARK: - URLSessionDownloadDelegate
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        guard totalBytesExpectedToWrite > 0 else { return }
+        let progress = min(max(Double(totalBytesWritten) / Double(totalBytesExpectedToWrite), 0), 1)
+        DispatchQueue.main.async {
+            self.state = .downloading(progress: progress)
+        }
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        let dmgURL = FileManager.default.temporaryDirectory.appendingPathComponent("Tamarind-update-\(UUID().uuidString).dmg")
+        do {
+            try FileManager.default.moveItem(at: location, to: dmgURL)
+        } catch {
+            DispatchQueue.main.async { self.state = .failed("Could not save the downloaded update.") }
+            return
+        }
+        defer { try? FileManager.default.removeItem(at: dmgURL) }
+
+        DispatchQueue.main.async { self.state = .installing }
+
+        guard let mountPoint = attachDMG(at: dmgURL) else {
+            DispatchQueue.main.async { self.state = .failed("Could not mount the downloaded .dmg.") }
+            return
+        }
+        defer { detachDMG(at: mountPoint) }
+
+        let sourceApp = mountPoint.appendingPathComponent("Tamarind.app")
+        let destinationApp = URL(fileURLWithPath: "/Applications/Tamarind.app")
+        do {
+            if FileManager.default.fileExists(atPath: destinationApp.path) {
+                try FileManager.default.removeItem(at: destinationApp)
+            }
+            try FileManager.default.copyItem(at: sourceApp, to: destinationApp)
+            DispatchQueue.main.async {
+                let config = NSWorkspace.OpenConfiguration()
+                config.createsNewApplicationInstance = true
+                NSWorkspace.shared.openApplication(at: destinationApp, configuration: config) { _, _ in
+                    DispatchQueue.main.async { NSApp.terminate(nil) }
+                }
+            }
+        } catch {
+            DispatchQueue.main.async { self.state = .failed("Could not replace Tamarind.app in Applications.") }
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        guard let error, (error as NSError).code != NSURLErrorCancelled else { return }
+        DispatchQueue.main.async { self.state = .failed(error.localizedDescription) }
+    }
+
+    // MARK: - Helpers
 
     private var currentVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
@@ -86,57 +186,18 @@ final class UpdateChecker {
         return candidate != current && candidate.contains("-") && !current.contains("-") ? false : (candidate > current && baseA == baseB)
     }
 
-    private func showUpdateAvailableAlert(latest: String, current: String, dmgURL: String?, fallbackURL: String) {
+    private func showWindow() {
+        let win = window ?? {
+            let w = NSWindow(contentViewController: NSHostingController(rootView: UpdateWindowView(updater: self)))
+            w.title = "Tamarind Updates"
+            w.styleMask = [.titled, .closable]
+            w.isReleasedWhenClosed = false
+            w.center()
+            window = w
+            return w
+        }()
         NSApp.activate(ignoringOtherApps: true)
-        let alert = NSAlert()
-        alert.messageText = "Tamarind \(latest) is available"
-        alert.informativeText = "You're currently on version \(current). Install the update now? The downloaded .dmg is deleted automatically afterward."
-        alert.addButton(withTitle: dmgURL == nil ? "Open Release Page" : "Install Update")
-        alert.addButton(withTitle: "Later")
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-
-        if let dmgURL, let url = URL(string: dmgURL) {
-            downloadAndInstall(from: url, fallbackURL: fallbackURL)
-        } else if let url = URL(string: fallbackURL) {
-            NSWorkspace.shared.open(url)
-        }
-    }
-
-    private func downloadAndInstall(from url: URL, fallbackURL: String) {
-        let task = URLSession.shared.downloadTask(with: url) { tempURL, _, _ in
-            guard let tempURL else {
-                DispatchQueue.main.async { self.openFallback(fallbackURL) }
-                return
-            }
-            let dmgURL = FileManager.default.temporaryDirectory.appendingPathComponent("Tamarind-update-\(UUID().uuidString).dmg")
-            try? FileManager.default.moveItem(at: tempURL, to: dmgURL)
-            defer { try? FileManager.default.removeItem(at: dmgURL) }
-
-            guard let mountPoint = self.attachDMG(at: dmgURL) else {
-                DispatchQueue.main.async { self.openFallback(fallbackURL) }
-                return
-            }
-            defer { self.detachDMG(at: mountPoint) }
-
-            let sourceApp = mountPoint.appendingPathComponent("Tamarind.app")
-            let destinationApp = URL(fileURLWithPath: "/Applications/Tamarind.app")
-            do {
-                if FileManager.default.fileExists(atPath: destinationApp.path) {
-                    try FileManager.default.removeItem(at: destinationApp)
-                }
-                try FileManager.default.copyItem(at: sourceApp, to: destinationApp)
-                DispatchQueue.main.async {
-                    let config = NSWorkspace.OpenConfiguration()
-                    config.createsNewApplicationInstance = true
-                    NSWorkspace.shared.openApplication(at: destinationApp, configuration: config) { _, _ in
-                        DispatchQueue.main.async { NSApp.terminate(nil) }
-                    }
-                }
-            } catch {
-                DispatchQueue.main.async { self.openFallback(fallbackURL) }
-            }
-        }
-        task.resume()
+        win.makeKeyAndOrderFront(nil)
     }
 
     private func attachDMG(at url: URL) -> URL? {
@@ -162,17 +223,65 @@ final class UpdateChecker {
         try? process.run()
         process.waitUntilExit()
     }
+}
 
-    private func openFallback(_ urlString: String) {
-        if let url = URL(string: urlString) { NSWorkspace.shared.open(url) }
-    }
+private struct UpdateWindowView: View {
+    @ObservedObject var updater: UpdateChecker
 
-    private func showUpToDateAlert(current: String, channel: UpdateChannel) {
-        NSApp.activate(ignoringOtherApps: true)
-        let alert = NSAlert()
-        alert.messageText = "You're up to date"
-        alert.informativeText = "Tamarind \(current) is the latest version on the \(channel.title) channel."
-        alert.addButton(withTitle: "OK")
-        alert.runModal()
+    var body: some View {
+        VStack(spacing: 14) {
+            if let icon = NSApp.applicationIconImage {
+                Image(nsImage: icon).resizable().frame(width: 56, height: 56)
+            }
+            switch updater.state {
+            case .idle, .checking:
+                Text("Checking for Updates…").font(.headline)
+                ProgressView().controlSize(.small)
+            case let .upToDate(version, channel):
+                Text("You're up to date").font(.headline)
+                Text("Tamarind \(version) is the latest version on the \(channel.title) channel.")
+                    .font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Button("OK") { updater.closeWindow() }.keyboardShortcut(.defaultAction)
+            case let .available(latest, current, dmgURL, fallbackURL):
+                Text("Tamarind \(latest) is available").font(.headline)
+                Text("You're currently on version \(current). The .dmg will be deleted automatically after installation.")
+                    .font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                HStack(spacing: 10) {
+                    Button("Later") { updater.closeWindow() }
+                    if let dmgURL {
+                        Button("Install Update") { updater.install(from: dmgURL) }.keyboardShortcut(.defaultAction)
+                    } else if let url = URL(string: fallbackURL) {
+                        Button("Open Release Page") { NSWorkspace.shared.open(url); updater.closeWindow() }.keyboardShortcut(.defaultAction)
+                    }
+                }
+            case let .downloading(progress):
+                Text("Downloading Update…").font(.headline)
+                ProgressView(value: progress, total: 1.0)
+                    .tint(Theme.Palette.accent)
+                    .frame(width: 260)
+                Text("\(Int(progress * 100))%")
+                    .font(.caption).foregroundStyle(.secondary)
+                Button("Cancel") { updater.cancelDownload() }
+            case .installing:
+                Text("Installing Update…").font(.headline)
+                ProgressView().controlSize(.small)
+                Text("Copying Tamarind.app to Applications and cleaning up…")
+                    .font(.caption).foregroundStyle(.secondary)
+            case let .failed(message):
+                Text("Update Failed").font(.headline)
+                Text(message).font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                HStack(spacing: 10) {
+                    Button("Close") { updater.closeWindow() }
+                    Button("Download Manually") {
+                        if let url = URL(string: "https://github.com/BrajBliss/tamarind/releases") {
+                            NSWorkspace.shared.open(url)
+                        }
+                        updater.closeWindow()
+                    }
+                }
+            }
+        }
+        .padding(24)
+        .frame(width: 360)
     }
 }
