@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tamarind — your clipboard and emoji, one keystroke away</title>
+<meta name="description" content="Tamarind is a small, private Mac menu bar app: a searchable clipboard history and a fast emoji picker. No internet, no accounts, nothing leaves your Mac.">
+<link rel="icon" href="icon.png">
+<style>
+  /* Mirrors Theme.swift (see DESIGN.md). */
+  :root {
+    --accent: #E08A45;
+    --accent-deep: #A4471F;
+    --accent-soft: #F6C27A;
+    --pod: #6B3417;
+    --bg: #120a06;
+    --glass: rgba(40, 26, 18, 0.62);
+    --glass-strong: rgba(48, 31, 21, 0.82);
+    --line: rgba(255, 230, 210, 0.09);
+    --line-strong: rgba(255, 230, 210, 0.16);
+    --text: #fbf3ec;
+    --muted: #b9a596;
+    --selection: rgba(255, 240, 230, 0.10);
+    --r-keycap: 5px; --r-row: 11px; --r-cell: 16px; --r-window: 22px;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.55;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+  img { display: block; }
+
+  .aurora { position: fixed; inset: 0; z-index: -2; pointer-events: none; overflow: hidden; }
+  .aurora::before, .aurora::after {
+    content: ""; position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(90px); opacity: .55;
+    animation: drift 22s var(--ease) infinite alternate;
+  }
+  .aurora::before { background: radial-gradient(circle, rgba(224,138,69,.55), transparent 60%); top: -30vmax; left: -15vmax; }
+  .aurora::after { background: radial-gradient(circle, rgba(164,71,31,.5), transparent 60%); top: -20vmax; right: -25vmax; animation-delay: -8s; }
+  @keyframes drift { to { transform: translate(6vmax, 4vmax) scale(1.08); } }
+  .grain { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .05;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+  nav {
+    position: sticky; top: 14px; z-index: 10; max-width: 1080px; margin: 14px auto 0; padding: 10px 12px 10px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(30, 19, 13, .55); border: 1px solid var(--line); border-radius: 18px;
+    backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.01em; font-size: 16px; }
+  .brand img { width: 30px; height: 30px; }
+  nav .links { display: flex; gap: 26px; color: var(--muted); font-size: 14px; }
+  nav .links a { transition: color .2s; }
+  nav .links a:hover { color: var(--text); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px; padding: 14px 24px; border-radius: 14px; font: 600 15px/1 inherit;
+    cursor: pointer; border: 0; transition: transform .2s var(--ease), box-shadow .2s var(--ease), background .2s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn.primary {
+    color: #2a1307; background: linear-gradient(180deg, var(--accent-soft), var(--accent));
+    box-shadow: 0 10px 30px rgba(224,138,69,.35), inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  .btn.primary:hover { box-shadow: 0 16px 40px rgba(224,138,69,.45), inset 0 1px 0 rgba(255,255,255,.5); }
+  .btn.ghost { background: rgba(255,240,230,.06); color: var(--text); border: 1px solid var(--line-strong); }
+  .btn.small { padding: 9px 16px; font-size: 14px; border-radius: 11px; }
+
+  kbd {
+    font: 600 11px -apple-system, system-ui, sans-serif; color: var(--muted); min-width: 20px; height: 20px; padding: 0 5px;
+    display: inline-grid; place-items: center; border-radius: var(--r-keycap); background: rgba(255,240,230,.09);
+    box-shadow: 0 1px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.1); vertical-align: 1px;
+  }
+
+  .hero { max-width: 1080px; margin: 0 auto; padding: 90px 24px 30px; text-align: center; }
+  .hero-icon { width: 128px; height: 128px; margin: 0 auto 28px; filter: drop-shadow(0 24px 40px rgba(164,71,31,.5)); animation: float 6s ease-in-out infinite; }
+  @keyframes float { 50% { transform: translateY(-8px) rotate(-1.5deg); } }
+  .pill { display: inline-flex; gap: 8px; align-items: center; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,240,230,.04); color: var(--muted); font-size: 13px; }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  h1 { font-size: clamp(42px, 7.2vw, 80px); line-height: 1.02; letter-spacing: -.045em; font-weight: 800; margin: 22px auto 20px; max-width: 13ch; }
+  .warm { background: linear-gradient(110deg, var(--accent-soft), var(--accent) 45%, #d4643a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: var(--muted); font-size: 19px; max-width: 48ch; margin: 0 auto; }
+  .cta { display: flex; gap: 12px; justify-content: center; margin-top: 34px; flex-wrap: wrap; }
+  .req { margin-top: 16px; color: var(--muted); font-size: 13px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .req span::before { content: "✓ "; color: var(--accent); font-weight: 700; }
+
+  .stage { max-width: 900px; margin: 70px auto 0; padding: 0 24px; perspective: 1600px; }
+  .tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(255,240,230,.05); border: 1px solid var(--line); margin-bottom: 18px; }
+  .tabs button { font: 600 13px inherit; color: var(--muted); background: none; border: 0; padding: 8px 14px; border-radius: 9px; cursor: pointer; transition: all .2s; display: flex; gap: 6px; align-items: center; }
+  .tabs button.on { background: rgba(255,240,230,.1); color: var(--text); }
+  .window {
+    border-radius: var(--r-window); background: var(--glass-strong); border: 1px solid var(--line-strong);
+    backdrop-filter: blur(30px) saturate(170%); -webkit-backdrop-filter: blur(30px) saturate(170%);
+    box-shadow: 0 50px 120px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.08);
+    overflow: hidden; text-align: left; transform: rotateX(7deg); transition: transform .8s var(--ease);
+  }
+  .stage:hover .window { transform: rotateX(0) translateY(-4px); }
+  .search { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px; border-bottom: 1px solid var(--line); font-size: 17px; }
+  .caret { width: 2px; height: 20px; background: var(--accent); animation: blink 1s steps(1) infinite; margin-left: -10px; }
+  .search .filter { margin-left: auto; font-size: 12px; color: var(--muted); padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .view { display: none; } .view.on { display: block; }
+  .body { display: grid; grid-template-columns: 300px 1fr; height: 330px; }
+  .list { padding: 8px; border-right: 1px solid var(--line); }
+  .group { font-size: 11px; color: var(--muted); font-weight: 600; padding: 10px 10px 4px; }
+  .row { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: var(--r-row); font-size: 13px; color: #e8dcd2; }
+  .row.sel { background: var(--selection); color: var(--text); }
+  .row .ic { width: 20px; text-align: center; opacity: .85; }
+  .row .pin { margin-left: auto; font-size: 10px; opacity: .6; }
+  .swatch { width: 16px; height: 16px; border-radius: 4px; background: var(--accent); display: inline-block; vertical-align: middle; }
+  .preview { padding: 20px; display: flex; flex-direction: column; }
+  .preview pre { font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace; color: #f1e7df; white-space: pre-wrap; flex: 1; }
+  .meta { border-top: 1px solid var(--line); padding-top: 8px; font-size: 12px; }
+  .meta div { display: flex; justify-content: space-between; padding: 5px 0; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .meta div:last-child { border: 0; }
+  .meta span:last-child { color: var(--text); }
+  .grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; padding: 12px 14px; height: 330px; align-content: start; }
+  .grid .sec { grid-column: 1 / -1; font-size: 11px; color: var(--muted); font-weight: 600; padding: 8px 2px 2px; }
+  .cell { height: 64px; border-radius: var(--r-cell); display: grid; place-items: center; font-size: 32px; transition: transform .18s var(--ease); background: color-mix(in srgb, var(--h, #fff) 12%, transparent); }
+  .cell.sel { background: color-mix(in srgb, var(--h, #fff) 30%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--h, #fff) 90%, transparent); transform: scale(1.04); }
+  .cell:hover { transform: scale(1.06); }
+  .footer { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); background: rgba(255,240,230,.02); }
+  .footer .act { color: var(--text); font-weight: 600; display: flex; gap: 6px; align-items: center; }
+  .footer .act:first-of-type { margin-left: auto; }
+  .sep { width: 1px; height: 14px; background: var(--line-strong); }
+
+  section { max-width: 1080px; margin: 0 auto; padding: 130px 24px 0; }
+  .eyebrow { color: var(--accent); font-weight: 700; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
+  h2 { font-size: clamp(32px, 4.6vw, 50px); letter-spacing: -.035em; line-height: 1.06; margin: 12px 0 16px; max-width: 18ch; }
+  .lead { color: var(--muted); font-size: 18px; max-width: 56ch; }
+
+  .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-top: 46px; }
+  .card {
+    grid-column: span 2; border: 1px solid var(--line); border-radius: 20px; padding: 26px; overflow: hidden;
+    background: linear-gradient(180deg, rgba(255,240,230,.045), rgba(255,240,230,.015)); transition: border-color .3s, transform .3s var(--ease);
+  }
+  .card:hover { border-color: var(--line-strong); transform: translateY(-3px); }
+  .card.wide { grid-column: span 3; }
+  .card .glyph { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-size: 22px; background: rgba(224,138,69,.14); box-shadow: inset 0 0 0 1px rgba(224,138,69,.25); }
+  .card h3 { font-size: 17px; margin: 16px 0 6px; letter-spacing: -.01em; }
+  .card p { color: var(--muted); font-size: 14.5px; }
+  .card .seq { display: flex; gap: 6px; margin-top: 16px; flex-wrap: wrap; }
+  .card .seq span { font-size: 12px; padding: 5px 9px; border-radius: 8px; background: rgba(255,240,230,.06); color: #e8dcd2; }
+  .card .seq span:first-child { background: rgba(224,138,69,.2); color: var(--text); }
+
+  .split { display: grid; grid-template-columns: 1.05fr 1fr; gap: 50px; align-items: center; }
+  ul.checks { list-style: none; margin-top: 24px; display: grid; gap: 14px; }
+  ul.checks li { display: flex; gap: 12px; color: #e8dcd2; }
+  ul.checks li::before { content: ""; flex: none; width: 18px; height: 18px; margin-top: 3px; border-radius: 6px; background: linear-gradient(180deg, var(--accent-soft), var(--accent)); box-shadow: inset 0 0 0 4px rgba(18,10,6,.35); }
+  .emoji-wall { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 18px; border-radius: 26px; background: var(--glass); border: 1px solid var(--line); }
+  .emoji-wall div { aspect-ratio: 1; display: grid; place-items: center; font-size: 34px; border-radius: var(--r-cell); background: color-mix(in srgb, var(--h) 13%, transparent); transition: transform .25s var(--ease), background .25s; }
+  .emoji-wall div:hover { transform: scale(1.1) rotate(-4deg); background: color-mix(in srgb, var(--h) 30%, transparent); }
+
+  .privacy { margin-top: 46px; border-radius: 28px; padding: 46px; border: 1px solid rgba(224,138,69,.22);
+    background: radial-gradient(120% 140% at 0% 0%, rgba(224,138,69,.16), transparent 50%), rgba(255,240,230,.02);
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px; }
+  .privacy .glyph { font-size: 22px; }
+  .privacy h3 { font-size: 16px; margin: 12px 0 6px; }
+  .privacy p { color: var(--muted); font-size: 14px; }
+
+  .keys { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 48px; margin-top: 36px; }
+  .key { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); color: #e8dcd2; font-size: 15px; }
+  .key span:last-child { display: flex; gap: 4px; }
+
+  .faq { margin-top: 30px; max-width: 780px; }
+  details { border-bottom: 1px solid var(--line); padding: 20px 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: 16px; list-style: none; display: flex; justify-content: space-between; gap: 20px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--accent); font-size: 22px; line-height: 1; transition: transform .25s var(--ease); }
+  details[open] summary::after { transform: rotate(45deg); }
+  details p { color: var(--muted); margin-top: 10px; max-width: 68ch; }
+
+  .final { text-align: center; padding: 150px 24px 80px; }
+  .final img { width: 92px; height: 92px; margin: 0 auto 26px; filter: drop-shadow(0 18px 30px rgba(164,71,31,.5)); }
+  .final h2 { margin: 0 auto 14px; }
+  .final .lead { margin: 0 auto 32px; }
+  footer.site { max-width: 1080px; margin: 0 auto; padding: 28px 24px 50px; color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; border-top: 1px solid var(--line); gap: 20px; flex-wrap: wrap; }
+
+  .reveal { opacity: 0; transform: translateY(22px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 900px) {
+    .bento { grid-template-columns: 1fr 1fr; } .card, .card.wide { grid-column: span 1; }
+    .privacy { grid-template-columns: 1fr 1fr; }
+    .split, .keys { grid-template-columns: 1fr; }
+    .body { grid-template-columns: 1fr; } .preview { display: none; }
+    .grid { grid-template-columns: repeat(5, 1fr); }
+    nav .links { display: none; }
+  }
+  @media (max-width: 560px) { .bento, .privacy { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .reveal { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grain"></div>
+
+<nav>
+  <a class="brand" href="#"><img src="icon.png" alt=""> Tamarind</a>
+  <div class="links">
+    <a href="#clipboard">Clipboard</a>
+    <a href="#emoji">Emoji</a>
+    <a href="#privacy">Privacy</a>
+    <a href="#faq">FAQ</a>
+  </div>
+  <button class="btn primary small download">Download</button>
+</nav>
+
+<header class="hero">
+  <img class="hero-icon" src="icon.png" alt="Tamarind app icon">
+  <span class="pill"><i></i> Made for macOS 27 on Apple silicon</span>
+  <h1>Everything you copy, <span class="warm">one keystroke</span> away.</h1>
+  <p class="sub">Tamarind lives in your menu bar with a searchable clipboard history and a quick emoji picker. It never touches the internet.</p>
+  <div class="cta">
+    <button class="btn primary download"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1zM5 19h14a1 1 0 1 1 0 2H5a1 1 0 1 1 0-2z"/></svg> Download for Mac</button>
+    <a class="btn ghost" href="#clipboard">See what it does</a>
+  </div>
+  <div class="req"><span>No internet access</span><span>No account</span><span>Native SwiftUI</span></div>
+
+  <div class="stage reveal">
+    <div class="tabs" role="tablist">
+      <button class="on" data-view="clip"><kbd>⌥</kbd><kbd>⌘</kbd><kbd>V</kbd>&nbsp;Clipboard</button>
+      <button data-view="emoji"><kbd>⌃</kbd><kbd>⌘</kbd><kbd>E</kbd>&nbsp;Emoji</button>
+    </div>
+    <div class="window" aria-hidden="true">
+      <div class="view on" data-view="clip">
+        <div class="search"><span id="typed"></span><span class="caret"></span><span class="filter">All Types ▾</span></div>
+        <div class="body">
+          <div class="list">
+            <div class="group">Pinned</div>
+            <div class="row"><span class="ic">¶</span> Home address <span class="pin">📌</span></div>
+            <div class="group">Today</div>
+            <div class="row sel"><span class="ic">¶</span> Invoice #2041 — March retainer</div>
+            <div class="row"><span class="ic">🔗</span> https://example.com/invoices/2041</div>
+            <div class="row"><span class="ic"><i class="swatch"></i></span> #E08A45</div>
+            <div class="group">Yesterday</div>
+            <div class="row"><span class="ic">🖼</span> Image (1280×720)</div>
+          </div>
+          <div class="preview">
+            <pre>Invoice #2041 — March retainer
+Amount due: $2,400.00
+Due: April 15</pre>
+            <div class="meta">
+              <div><span>Application</span><span>Mail</span></div>
+              <div><span>Content type</span><span>Text</span></div>
+              <div><span>Times copied</span><span>3</span></div>
+              <div><span>Last copied</span><span>Today at 9:41</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="footer"><span>Clipboard History</span><span class="act">Paste to Notes <kbd>↵</kbd></span><span class="sep"></span><span class="act">Actions <kbd>⌘</kbd><kbd>K</kbd></span></div>
+      </div>
+      <div class="view" data-view="emoji">
+        <div class="search"><span>party</span><span class="caret"></span><span class="filter">All Categories ▾</span></div>
+        <div class="grid">
+          <div class="sec">Results</div>
+          <div class="cell sel" style="--h:#e9a23b">🥳</div><div class="cell" style="--h:#d9574a">🎉</div><div class="cell" style="--h:#e0b84a">🎊</div><div class="cell" style="--h:#d45a8c">🪅</div>
+          <div class="cell" style="--h:#e07c3a">🎈</div><div class="cell" style="--h:#c9a2e0">🪩</div><div class="cell" style="--h:#e2b04a">✨</div><div class="cell" style="--h:#7fb46a">🍾</div>
+          <div class="sec">Frequently Used</div>
+          <div class="cell" style="--h:#e9b53b">😀</div><div class="cell" style="--h:#e5703a">🔥</div><div class="cell" style="--h:#5a8fd6">💙</div><div class="cell" style="--h:#d9574a">🚀</div>
+          <div class="cell" style="--h:#6aa55a">✅</div><div class="cell" style="--h:#e0b84a">👀</div><div class="cell" style="--h:#b4773f">☕️</div><div class="cell" style="--h:#e9b53b">🫡</div>
+        </div>
+        <div class="footer"><span>Partying face</span><span class="act">Paste to Messages <kbd>↵</kbd></span><span class="sep"></span><span class="act">Actions <kbd>⌘</kbd><kbd>K</kbd></span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="clipboard">
+  <div class="reveal">
+    <div class="eyebrow">Clipboard History</div>
+    <h2>Never lose something you copied again.</h2>
+    <p class="lead">Text, links, images, files and colors are saved as you copy them. Press <kbd>⌥</kbd><kbd>⌘</kbd><kbd>V</kbd>, type a few letters, hit return, and it lands where your cursor is.</p>
+  </div>
+  <div class="bento">
+    <div class="card wide reveal"><div class="glyph">🔎</div><h3>Search everything, even screenshots</h3><p>Find entries by their words or the app they came from. Text inside images is read on your Mac, so a screenshot of an error is searchable too.</p></div>
+    <div class="card wide reveal"><div class="glyph">🪄</div><h3>Paste Sequentially</h3><p>One hotkey pastes your last copies one after another, newest first. Made for filling in forms.</p><div class="seq"><span>Name</span><span>Email</span><span>Address</span><span>Phone</span></div></div>
+    <div class="card reveal"><div class="glyph">📌</div><h3>Pin the keepers</h3><p>Addresses, snippets, the link you always need. Pinned entries stay on top.</p></div>
+    <div class="card reveal"><div class="glyph">🧼</div><h3>Plain text on demand</h3><p><kbd>⇧</kbd><kbd>⌘</kbd><kbd>V</kbd> drops fonts and colors so pasted text fits in.</p></div>
+    <div class="card reveal"><div class="glyph">🗂️</div><h3>Filter by type</h3><p><kbd>⌘</kbd><kbd>P</kbd> narrows to images, links, files, emails or colors.</p></div>
+  </div>
+</section>
+
+<section id="emoji">
+  <div class="split">
+    <div class="reveal">
+      <div class="eyebrow">Emoji &amp; Symbols</div>
+      <h2>An emoji picker that keeps up with you.</h2>
+      <p class="lead">Press <kbd>⌃</kbd><kbd>⌘</kbd><kbd>E</kbd> anywhere. Search more than 3,400 emoji and symbols by name, by keyword or by words you add yourself.</p>
+      <ul class="checks">
+        <li>Each emoji sits on a soft tint of its own color</li>
+        <li>Pinned and frequently used emoji at the top</li>
+        <li>A default skin tone, or a different one for a single paste</li>
+        <li>Your own keywords: make “ship” find 🚀</li>
+        <li>Paste several in a row without closing the picker</li>
+      </ul>
+    </div>
+    <div class="emoji-wall reveal" aria-hidden="true">
+      <div style="--h:#e9b53b">😀</div><div style="--h:#d9574a">🚀</div><div style="--h:#e2b04a">✨</div><div style="--h:#e5703a">🔥</div><div style="--h:#d9574a">🎉</div>
+      <div style="--h:#e0b84a">👀</div><div style="--h:#e2c04a">💡</div><div style="--h:#6aa55a">✅</div><div style="--h:#d48aa0">🧠</div><div style="--h:#b4773f">☕️</div>
+      <div style="--h:#5a8fd6">💙</div><div style="--h:#6aa55a">🌿</div><div style="--h:#c9a2e0">🪩</div><div style="--h:#e07c3a">🍊</div><div style="--h:#9a5a2c">🫘</div>
+    </div>
+  </div>
+</section>
+
+<section id="privacy">
+  <div class="reveal">
+    <div class="eyebrow">Privacy</div>
+    <h2>What you copy stays yours.</h2>
+    <p class="lead">Your clipboard holds passwords, addresses and private messages, so Tamarind was built never to touch the internet.</p>
+  </div>
+  <div class="privacy reveal">
+    <div><div class="glyph">📡</div><h3>No internet access</h3><p>macOS blocks Tamarind from making any connection at all.</p></div>
+    <div><div class="glyph">💾</div><h3>Stays on your Mac</h3><p>History is kept in Tamarind's private folder. Nothing syncs or uploads.</p></div>
+    <div><div class="glyph">🔐</div><h3>Skips passwords</h3><p>Password manager copies are never saved, and you can exclude any app.</p></div>
+    <div><div class="glyph">🙈</div><h3>No tracking</h3><p>No accounts, no analytics, no crash reports.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="reveal">
+    <div class="eyebrow">Shortcuts</div>
+    <h2>Your hands stay on the keyboard.</h2>
+  </div>
+  <div class="keys reveal">
+    <div class="key"><span>Open Clipboard History</span><span><kbd>⌥</kbd><kbd>⌘</kbd><kbd>V</kbd></span></div>
+    <div class="key"><span>Open Emoji &amp; Symbols</span><span><kbd>⌃</kbd><kbd>⌘</kbd><kbd>E</kbd></span></div>
+    <div class="key"><span>Paste</span><span><kbd>↵</kbd></span></div>
+    <div class="key"><span>Copy</span><span><kbd>⌘</kbd><kbd>↵</kbd></span></div>
+    <div class="key"><span>All actions</span><span><kbd>⌘</kbd><kbd>K</kbd></span></div>
+    <div class="key"><span>Pin</span><span><kbd>⌘</kbd><kbd>.</kbd></span></div>
+    <div class="key"><span>Paste as plain text</span><span><kbd>⇧</kbd><kbd>⌘</kbd><kbd>V</kbd></span></div>
+    <div class="key"><span>Filter by type</span><span><kbd>⌘</kbd><kbd>P</kbd></span></div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="reveal">
+    <div class="eyebrow">FAQ</div>
+    <h2>Questions, answered.</h2>
+  </div>
+  <div class="faq reveal">
+    <details><summary>Why does it ask for Accessibility access?</summary><p>macOS only lets an app paste into another app (by pressing ⌘V for you) with that permission. Without it, Tamarind still copies, and you press ⌘V yourself.</p></details>
+    <details><summary>What is Paste Sequentially?</summary><p>A hotkey that pastes your history one entry at a time: the newest first, then the one before it, and so on. Handy for filling in a form from several things you just copied.</p></details>
+    <details><summary>Does it ever use the internet?</summary><p>No. It runs in Apple's App Sandbox without network access, so it can't connect anywhere.</p></details>
+    <details><summary>Does it work on Intel Macs?</summary><p>No. Tamarind is built only for Apple silicon and macOS 27 or later.</p></details>
+    <details><summary>Where is my data stored?</summary><p>Only on your Mac, in Tamarind's own private folder. You can delete a single entry, a time range or everything from inside the app.</p></details>
+  </div>
+</section>
+
+<div class="final reveal">
+  <img src="icon.png" alt="">
+  <h2>Copy it once. Find it later.</h2>
+  <p class="lead">Private by design, with the hotkeys already set up.</p>
+  <button class="btn primary download">Download for Mac</button>
+</div>
+
+<footer class="site">
+  <span>© <span id="year"></span> Tamarind</span>
+  <span>Made for people who copy a lot.</span>
+</footer>
+
+<script>
+  document.querySelectorAll('.download').forEach(b => b.addEventListener('click', () => alert('Gotcha')));
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  const tabs = document.querySelectorAll('.tabs button');
+  tabs.forEach(t => t.addEventListener('click', () => {
+    tabs.forEach(x => x.classList.toggle('on', x === t));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.dataset.view === t.dataset.view));
+  }));
+
+  const word = 'invoice', typed = document.getElementById('typed');
+  let i = 0;
+  const type = () => { typed.textContent = word.slice(0, i); i = i < word.length ? i + 1 : 0; setTimeout(type, i === 0 ? 1600 : 140); };
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) type(); else typed.textContent = word;
+
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }), { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+</body>
+</html>

@@ -1,0 +1,311 @@
+import AppKit
+import Carbon.HIToolbox
+import Combine
+import SwiftUI
+
+enum ClipFilter: String, CaseIterable, Identifiable {
+    case all, text, images, files, links, emails, colors
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .all: return "All Types"
+        case .text: return "Text"
+        case .images: return "Images"
+        case .files: return "Files"
+        case .links: return "Links"
+        case .emails: return "Emails"
+        case .colors: return "Colors"
+        }
+    }
+
+    func includes(_ kind: ClipKind) -> Bool {
+        switch self {
+        case .all: return true
+        case .text: return kind == .text
+        case .images: return kind == .image
+        case .files: return kind == .file
+        case .links: return kind == .link
+        case .emails: return kind == .email
+        case .colors: return kind == .color
+        }
+    }
+}
+
+struct ClipSection: Identifiable {
+    var id: String { title }
+    var title: String
+    var items: [ClipItem]
+}
+
+/// A question that has to be answered before something destructive happens.
+struct PendingConfirmation {
+    var title: String
+    var message: String
+    var confirmTitle: String
+    var action: () -> Void
+}
+
+final class ClipboardModel: LauncherModel {
+    @Published var filter: ClipFilter = .all { didSet { refresh() } }
+    @Published private(set) var sections: [ClipSection] = []
+    @Published var selectedID: UUID?
+    @Published var renamingID: UUID?
+    @Published var renameText = ""
+    @Published var renameFocusToken = 0
+    @Published var confirmation: PendingConfirmation?
+    @Published var isDeleteChooserOpen = false
+    @Published var deleteChoice = 0
+
+    static let deleteWindows: [(label: String, minutes: Int?)] = [
+        ("Last 5 Minutes", 5), ("Last 15 Minutes", 15), ("Last 30 Minutes", 30),
+        ("Last Hour", 60), ("Last 24 Hours", 1440), ("All Entries", nil),
+    ]
+
+    let store = ClipboardStore.shared
+    private let prefs = Preferences.shared
+    private var cancellables: Set<AnyCancellable> = []
+
+    override init() {
+        super.init()
+        store.$items
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.refresh() }
+            .store(in: &cancellables)
+    }
+
+    var flatItems: [ClipItem] { sections.flatMap(\.items) }
+
+    var selectedItem: ClipItem? {
+        flatItems.first { $0.id == selectedID }
+    }
+
+    override func queryChanged() {
+        refresh()
+        selectedID = flatItems.first?.id
+    }
+
+    override func willShow() {
+        filter = .all
+        renamingID = nil
+        confirmation = nil
+        isDeleteChooserOpen = false
+        refresh()
+        selectedID = flatItems.first?.id
+    }
+
+    func refresh() {
+        let needle = query.trimmingCharacters(in: .whitespaces).lowercased()
+        let matching = store.items.filter { item in
+            filter.includes(item.kind) && (needle.isEmpty || item.searchText.contains(needle))
+        }
+        let pinned = matching.filter(\.isPinned).sorted { ($0.pinnedAt ?? .distantPast) > ($1.pinnedAt ?? .distantPast) }
+        let rest = matching.filter { !$0.isPinned }.sorted { $0.lastCopied > $1.lastCopied }
+
+        var result: [ClipSection] = []
+        if !pinned.isEmpty { result.append(ClipSection(title: "Pinned", items: pinned)) }
+        let calendar = Calendar.current
+        var buckets: [(String, [ClipItem])] = [("Today", []), ("Yesterday", []), ("Previous 7 Days", []), ("Older", [])]
+        for item in rest {
+            let date = item.lastCopied
+            let index: Int
+            if calendar.isDateInToday(date) { index = 0 }
+            else if calendar.isDateInYesterday(date) { index = 1 }
+            else if date > Date().addingTimeInterval(-7 * 86_400) { index = 2 }
+            else { index = 3 }
+            buckets[index].1.append(item)
+        }
+        result += buckets.filter { !$0.1.isEmpty }.map { ClipSection(title: $0.0, items: $0.1) }
+        sections = result
+        if selectedItem == nil { selectedID = flatItems.first?.id }
+    }
+
+    // MARK: Actions
+
+    var primaryTitle: String {
+        if prefs.primaryAction == .copy { return "Copy to Clipboard" }
+        return "Paste to \(targetAppName ?? "Active App")"
+    }
+
+    func primary() {
+        guard let item = selectedItem else { return }
+        prefs.primaryAction == .paste ? paste(item, plain: prefs.preferPlainText) : copy(item)
+    }
+
+    func paste(_ item: ClipItem, plain: Bool) {
+        Paster.write(store.pasteboardItems(for: item, plainText: plain))
+        store.markUsed(item.id)
+        close()
+        Paster.sendPaste()
+    }
+
+    func copy(_ item: ClipItem) {
+        Paster.write(store.pasteboardItems(for: item, plainText: prefs.preferPlainText))
+        store.markUsed(item.id)
+        close()
+        HUD.show("Copied to Clipboard")
+    }
+
+    func startRename() {
+        guard let item = selectedItem else { return }
+        renameText = item.customTitle ?? item.displayTitle
+        renamingID = item.id
+        renameFocusToken += 1
+    }
+
+    func commitRename() {
+        if let renamingID { store.rename(renamingID, to: renameText) }
+        renamingID = nil
+        focusToken += 1
+    }
+
+    func deleteSelected() {
+        guard let item = selectedItem else { return }
+        let items = flatItems
+        let index = items.firstIndex(of: item) ?? 0
+        store.delete([item.id])
+        let remaining = flatItems
+        selectedID = remaining.isEmpty ? nil : remaining[min(index, remaining.count - 1)].id
+    }
+
+    func confirmDeleteAll() {
+        confirmation = PendingConfirmation(
+            title: "Delete All Entries?",
+            message: "This removes your whole clipboard history, pinned entries included. This can't be undone.",
+            confirmTitle: "Delete All"
+        ) { [weak self] in self?.store.deleteAll() }
+    }
+
+    func confirmDelete(last minutes: Int, label: String) {
+        confirmation = PendingConfirmation(
+            title: "Delete Entries From the \(label)?",
+            message: "Pinned entries are kept. This can't be undone.",
+            confirmTitle: "Delete"
+        ) { [weak self] in self?.store.delete(since: TimeInterval(minutes * 60)) }
+    }
+
+    func openDeleteChooser() {
+        deleteChoice = 0
+        isDeleteChooserOpen = true
+    }
+
+    private func chooseDelete() {
+        isDeleteChooserOpen = false
+        let choice = Self.deleteWindows[deleteChoice]
+        if let minutes = choice.minutes { confirmDelete(last: minutes, label: choice.label) } else { confirmDeleteAll() }
+    }
+
+    func cycleFilter() {
+        let all = ClipFilter.allCases
+        let index = all.firstIndex(of: filter) ?? 0
+        filter = all[(index + 1) % all.count]
+    }
+
+    override func allActions() -> [PanelAction] {
+        guard let item = selectedItem else {
+            return [PanelAction(title: "Change Type Filter", icon: "line.3.horizontal.decrease", shortcut: .cmdP, run: cycleFilter)]
+        }
+        let pasteTitle = "Paste to \(targetAppName ?? "Active App")"
+        var actions: [PanelAction] = []
+        let pasteAction = PanelAction(title: pasteTitle, icon: "doc.on.clipboard", shortcut: nil) { [weak self] in
+            self?.paste(item, plain: self?.prefs.preferPlainText ?? false)
+        }
+        let copyAction = PanelAction(title: "Copy to Clipboard", icon: "doc.on.doc", shortcut: nil) { [weak self] in self?.copy(item) }
+        if prefs.primaryAction == .paste {
+            actions += [with(pasteAction, .enter), with(copyAction, .cmdEnter)]
+        } else {
+            actions += [with(copyAction, .enter), with(pasteAction, .cmdEnter)]
+        }
+        if item.kind != .image && item.kind != .file && (item.hasRTF || item.hasHTML || !prefs.preferPlainText) {
+            actions.append(PanelAction(title: "Paste as Plain Text", icon: "textformat", shortcut: .shiftCmdV) { [weak self] in
+                self?.paste(item, plain: true)
+            })
+        }
+        if item.kind == .link, let text = item.text, let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)) {
+            actions.append(PanelAction(title: "Open in Browser", icon: "safari", shortcut: .cmdO) { [weak self] in
+                self?.close()
+                NSWorkspace.shared.open(url)
+            })
+        }
+        if item.kind == .file, let path = item.filePaths.first {
+            actions.append(PanelAction(title: "Show in Finder", icon: "folder", shortcut: .cmdO) { [weak self] in
+                self?.close()
+                NSWorkspace.shared.activateFileViewerSelecting(item.filePaths.map { URL(fileURLWithPath: $0) })
+                _ = path
+            })
+        }
+        if let recognized = item.recognizedText {
+            actions.append(PanelAction(title: "Copy Text from Image", icon: "text.viewfinder", shortcut: nil) { [weak self] in
+                Paster.writeString(recognized)
+                self?.close()
+                HUD.show("Copied Text to Clipboard")
+            })
+        }
+        actions += [
+            PanelAction(title: "Rename Entry", icon: "pencil", shortcut: .cmdE, section: 1, run: startRename),
+            PanelAction(title: item.isPinned ? "Unpin Entry" : "Pin Entry", icon: item.isPinned ? "pin.slash" : "pin",
+                        shortcut: .cmdPeriod, section: 1) { [weak self] in withAnimation(Theme.Motion.pin) { self?.store.togglePin(item.id); self?.refresh() } },
+            PanelAction(title: "Change Type Filter", icon: "line.3.horizontal.decrease", shortcut: .cmdP, section: 1, run: cycleFilter),
+            PanelAction(title: "Delete Entry", icon: "trash", shortcut: .cmdX, isDestructive: true, section: 2, run: deleteSelected),
+            PanelAction(title: "Delete Entries…", icon: "clock.arrow.circlepath", shortcut: .shiftCmdX, isDestructive: true, section: 2, run: openDeleteChooser),
+            PanelAction(title: "Delete All Entries", icon: "trash.slash", isDestructive: true, section: 2, run: confirmDeleteAll),
+        ]
+        return actions
+    }
+
+    private func with(_ action: PanelAction, _ shortcut: Shortcut) -> PanelAction {
+        var action = action
+        action.shortcut = shortcut
+        return action
+    }
+
+    // MARK: Keys
+
+    override func handleKey(_ event: NSEvent) -> Bool {
+        if let confirmation {
+            switch Int(event.keyCode) {
+            case kVK_Return:
+                self.confirmation = nil
+                confirmation.action()
+            case kVK_Escape:
+                self.confirmation = nil
+            default: break
+            }
+            return true
+        }
+        if isDeleteChooserOpen {
+            switch Int(event.keyCode) {
+            case kVK_UpArrow: deleteChoice = max(deleteChoice - 1, 0)
+            case kVK_DownArrow: deleteChoice = min(deleteChoice + 1, Self.deleteWindows.count - 1)
+            case kVK_Return: chooseDelete()
+            case kVK_Escape: isDeleteChooserOpen = false
+            default: break
+            }
+            return true
+        }
+        if renamingID != nil {
+            switch Int(event.keyCode) {
+            case kVK_Return: commitRename(); return true
+            case kVK_Escape: renamingID = nil; focusToken += 1; return true
+            default: return false
+            }
+        }
+        return super.handleKey(event)
+    }
+
+    override func handleNavigation(_ event: NSEvent) -> Bool {
+        let items = flatItems
+        guard !items.isEmpty else { return false }
+        let index = items.firstIndex { $0.id == selectedID } ?? 0
+        switch Int(event.keyCode) {
+        case kVK_UpArrow:
+            selectedID = items[max(index - 1, 0)].id
+            return true
+        case kVK_DownArrow:
+            selectedID = items[min(index + 1, items.count - 1)].id
+            return true
+        default:
+            return false
+        }
+    }
+}

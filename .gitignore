@@ -60,3 +60,10 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Tamarind / macOS local
+build/
+.DS_Store
+*.xcuserstate
+.swiftpm/
+.claude/

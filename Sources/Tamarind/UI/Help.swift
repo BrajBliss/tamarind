@@ -1,0 +1,247 @@
+import SwiftUI
+
+/// One place for every explanation, so the FAQ and the ⓘ hovers in Settings always say the same thing.
+enum HelpTopic: String, CaseIterable, Identifiable {
+    case whatIsTamarind, clipboardHotKey, emojiHotKey, actions
+    case recording, retention, textRecognition, recognitionMode, universalClipboard
+    case primaryAction, plainText, updateHistory
+    case pasteSequentially, resetSequence, sequenceTimeout, sequenceNewLine
+    case disabledApps, pins, rename, deleteEntries
+    case skinTone, emojiPins, frequentlyUsed, customKeywords, pasteKeepOpen
+    case accessibility, launchAtLogin, network, storage
+
+    var id: String { rawValue }
+
+    var section: String {
+        switch self {
+        case .whatIsTamarind, .clipboardHotKey, .emojiHotKey, .actions: return "Basics"
+        case .recording, .retention, .textRecognition, .recognitionMode, .universalClipboard,
+             .primaryAction, .plainText, .updateHistory, .disabledApps, .pins, .rename, .deleteEntries: return "Clipboard History"
+        case .pasteSequentially, .resetSequence, .sequenceTimeout, .sequenceNewLine: return "Paste Sequentially"
+        case .skinTone, .emojiPins, .frequentlyUsed, .customKeywords, .pasteKeepOpen: return "Emoji & Symbols"
+        case .accessibility, .launchAtLogin, .network, .storage: return "Permissions & Privacy"
+        }
+    }
+
+    var question: String {
+        switch self {
+        case .whatIsTamarind: return "What is Tamarind?"
+        case .clipboardHotKey: return "How do I open Clipboard History?"
+        case .emojiHotKey: return "How do I open the emoji picker?"
+        case .actions: return "What does ⌘K do?"
+        case .recording: return "What does “Enabled” do?"
+        case .retention: return "How long is my history kept?"
+        case .textRecognition: return "What is Text Recognition?"
+        case .recognitionMode: return "Fast or Accurate recognition?"
+        case .universalClipboard: return "What are Universal Clipboard items?"
+        case .primaryAction: return "What does the Primary Action change?"
+        case .plainText: return "What does “Prefer Pasting as Plain Text” do?"
+        case .updateHistory: return "What does “Update History After Action” do?"
+        case .disabledApps: return "What are Disabled Applications?"
+        case .pins: return "How do pinned entries work?"
+        case .rename: return "Can I rename an entry?"
+        case .deleteEntries: return "How do I delete entries?"
+        case .pasteSequentially: return "What is Paste Sequentially?"
+        case .resetSequence: return "What does Reset Paste Sequence do?"
+        case .sequenceTimeout: return "What is the Sequence Timeout?"
+        case .sequenceNewLine: return "Why add a new line after pasting?"
+        case .skinTone: return "How do skin tones work?"
+        case .emojiPins: return "Can I pin emoji?"
+        case .frequentlyUsed: return "What is Frequently Used?"
+        case .customKeywords: return "What are custom keywords?"
+        case .pasteKeepOpen: return "Can I paste several emoji in a row?"
+        case .accessibility: return "Why does Tamarind need Accessibility access?"
+        case .launchAtLogin: return "What does Launch at Login do?"
+        case .network: return "Does Tamarind use the internet?"
+        case .storage: return "Where is my data stored?"
+        }
+    }
+
+    var answer: String {
+        switch self {
+        case .whatIsTamarind:
+            return "A menu bar app with two quick launchers: a searchable history of everything you copy, and a picker for emoji and symbols. Both open with a hotkey and paste straight into the app you're using."
+        case .clipboardHotKey:
+            return "Press ⌥⌘V, or pick Clipboard History from the menu bar icon. You can change the hotkey in Settings → General."
+        case .emojiHotKey:
+            return "Press ⌃⌘E, or pick Search Emoji & Symbols from the menu bar icon. You can change the hotkey in Settings → General."
+        case .actions:
+            return "It opens the actions menu for the selected item: paste, copy, pin, rename, delete and more. Each action shows its own shortcut, and you can type to filter the list."
+        case .recording:
+            return "Turns saving on or off. While it's off, nothing you copy is added to the history. What's already saved stays."
+        case .retention:
+            return "Entries older than this are deleted automatically. Pinned entries are never deleted this way."
+        case .textRecognition:
+            return "Reads the text inside images you copy, such as a screenshot of an error, so you can find them by searching for words in them. It runs entirely on your Mac."
+        case .recognitionMode:
+            return "Fast uses less battery and works well for normal screenshots. Accurate is better at small or low-contrast text but takes more effort."
+        case .universalClipboard:
+            return "Things you copy on your iPhone or iPad that show up on this Mac. When this is off, they're skipped, so the history only holds what you copied here."
+        case .primaryAction:
+            return "Chooses what ↵ does in Clipboard History: paste into the app you were using, or only copy to the clipboard. ⌘↵ does the other one."
+        case .plainText:
+            return "Pastes text without its formatting (fonts, colors, links), so it matches wherever you paste it. ⇧⌘V always pastes plain text."
+        case .updateHistory:
+            return "When you paste or copy an older entry, it moves back to the top of the list, so the things you reuse stay close."
+        case .disabledApps:
+            return "Nothing you copy while one of these apps is in front is saved. Password managers usually mark their copies as private, and those are always skipped anyway."
+        case .pins:
+            return "Press ⌘. to pin an entry. Pinned entries stay at the top and are never deleted by the history limit."
+        case .rename:
+            return "Yes. Press ⌘E and give it a name you'll remember. Search finds it by that name too."
+        case .deleteEntries:
+            return "⌘X deletes the selected entry. ⇧⌘X lets you delete everything from the last few minutes or hours, or the whole history. You confirm before anything is deleted."
+        case .pasteSequentially:
+            return "A hotkey that pastes your history one entry at a time. The first press pastes the newest entry, the next press pastes the one before it, and so on. Handy for filling in a form from several things you just copied. Set its hotkey in Settings → General."
+        case .resetSequence:
+            return "Starts Paste Sequentially over from the newest entry, without waiting for the timeout."
+        case .sequenceTimeout:
+            return "If you don't use Paste Sequentially for this long, the next press starts again from the newest entry."
+        case .sequenceNewLine:
+            return "Adds a line break after each pasted text, so entries land on separate lines when you paste several in a row."
+        case .skinTone:
+            return "Choose a default skin tone in Settings → Emoji and every emoji that supports it uses that tone. ⌥⌘V picks a different tone for a single paste."
+        case .emojiPins:
+            return "Yes. Press ⌘. on an emoji to pin it. Pinned emoji show first. ⌥⌘↑ and ⌥⌘↓ change their order."
+        case .frequentlyUsed:
+            return "The emoji you paste most often, shown near the top. Remove one with ⌘K → Remove from Frequently Used."
+        case .customKeywords:
+            return "Your own search words for an emoji. Press ⌘E, type “ship, done”, and from then on searching “ship” finds it."
+        case .pasteKeepOpen:
+            return "Yes. ⇧⌘↵ pastes the emoji and opens the picker again right away."
+        case .accessibility:
+            return "macOS only lets an app paste into another app (by pressing ⌘V for you) with Accessibility access. Without it, Tamarind still copies, and you press ⌘V yourself."
+        case .launchAtLogin:
+            return "Starts Tamarind automatically when you log in, so the hotkeys always work."
+        case .network:
+            return "No. Tamarind has no network access at all. macOS blocks it from making any connection."
+        case .storage:
+            return "Only on this Mac, inside Tamarind's own private folder. Nothing is synced or uploaded."
+        }
+    }
+}
+
+/// A small ⓘ next to a setting: hover for the answer, click to pin it open.
+struct HelpButton: View {
+    var topic: HelpTopic
+    @StateObject private var isShown = Box(false)
+
+    var body: some View {
+        Button { isShown.value.toggle() } label: {
+            Image(systemName: "questionmark.circle").foregroundStyle(.secondary)
+        }
+        .buttonStyle(.borderless)
+        .help(topic.answer)
+        .popover(isPresented: $isShown.value, arrowEdge: .trailing) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(topic.question).font(.headline)
+                Text(topic.answer).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(14)
+            .frame(width: 280)
+        }
+    }
+}
+
+/// A setting's title with its ⓘ.
+struct HelpLabel: View {
+    var title: String
+    var topic: HelpTopic
+    init(_ title: String, _ topic: HelpTopic) {
+        self.title = title
+        self.topic = topic
+    }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(title)
+            HelpButton(topic: topic)
+        }
+    }
+}
+
+struct FAQView: View {
+    @StateObject private var search = Box("")
+
+    private var sections: [(String, [HelpTopic])] {
+        let needle = search.value.lowercased()
+        let topics = HelpTopic.allCases.filter {
+            needle.isEmpty || $0.question.lowercased().contains(needle) || $0.answer.lowercased().contains(needle)
+        }
+        var order: [String] = []
+        var grouped: [String: [HelpTopic]] = [:]
+        for topic in topics {
+            if grouped[topic.section] == nil { order.append(topic.section) }
+            grouped[topic.section, default: []].append(topic)
+        }
+        return order.map { ($0, grouped[$0]!) }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            TextField("Search questions", text: $search.value)
+                .textFieldStyle(.roundedBorder)
+                .padding(16)
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 22) {
+                    ForEach(sections, id: \.0) { section, topics in
+                        VStack(alignment: .leading, spacing: 14) {
+                            Text(section).font(.title3.weight(.semibold))
+                            ForEach(topics) { topic in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(topic.question).font(.system(size: 13, weight: .semibold))
+                                    Text(topic.answer).font(.system(size: 13)).foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .textSelection(.enabled)
+                                }
+                            }
+                        }
+                    }
+                    if sections.isEmpty {
+                        Text("No matching questions.").foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .frame(width: 520, height: 560)
+    }
+}
+
+struct PrivacyView: View {
+    private let points: [(String, String, String)] = [
+        ("wifi.slash", "No internet, ever",
+         "Tamarind can't connect to the internet. macOS blocks it. There are no accounts, analytics, crash reports or update checks."),
+        ("internaldrive", "Your data stays on this Mac",
+         "Your clipboard history, pinned items and emoji choices are saved only in Tamarind's private folder on this Mac. Nothing is synced or uploaded."),
+        ("text.viewfinder", "Text in images is read on your Mac",
+         "Text Recognition uses Apple's on-device engine. Your images never leave your computer."),
+        ("lock.shield", "Passwords are skipped",
+         "Copies that apps mark as private (most password managers) are never saved. Neither is anything copied in apps you add to Disabled Applications."),
+        ("trash", "You're in control",
+         "Delete one entry, a time range, or everything from Clipboard History. Quitting the app stops all recording."),
+    ]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("Privacy").font(.largeTitle.weight(.bold))
+                Text("The short version: what you copy is yours, and it never leaves this Mac.")
+                    .font(.title3).foregroundStyle(.secondary)
+                ForEach(points, id: \.1) { icon, title, body in
+                    HStack(alignment: .top, spacing: 14) {
+                        Image(systemName: icon).font(.system(size: 18)).foregroundStyle(Theme.Palette.accent).frame(width: 26)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(title).font(.system(size: 14, weight: .semibold))
+                            Text(body).font(.system(size: 13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+            }
+            .padding(24)
+        }
+        .frame(width: 480, height: 520)
+    }
+}
