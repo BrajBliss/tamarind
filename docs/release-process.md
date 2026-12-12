@@ -26,7 +26,12 @@ flowchart LR
 ## Automated Workflows
 
 1. **CI (`.github/workflows/ci.yml`)**: Runs `swift test` and `swift build -c release --arch arm64` on every PR targeting `main`, `alpha`, `preview`, `beta`, `rc`, or `stable`.
-2. **Release (`.github/workflows/release.yml`)**: Runs on push/merge to `alpha`, `preview`, `beta`, `rc`, or `stable`. Reads `VERSION`, builds `Tamarind.app`, packages `Tamarind-<tag>-arm64.zip`, extracts notes from `CHANGELOG.md`, and publishes a GitHub Release.
+2. **Release (`.github/workflows/release.yml`)**: Runs on push/merge to `alpha`, `preview`, `beta`, `rc`, or `stable`. Reads `VERSION`, builds `Tamarind.app`, Developer ID signs & notarizes when Apple secrets are configured, packages `Tamarind-<tag>-arm64.dmg` + `.zip`, extracts notes from `CHANGELOG.md`, and publishes a GitHub Release.
+
+### Optional Signing & Notarization Secrets
+Add these under **Settings → Secrets and variables → Actions** when ready to distribute signed builds outside your Mac:
+- `APPLE_CERTIFICATE_BASE64`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`
+- `APPLE_API_KEY_ID`, `APPLE_API_ISSUER_ID`, `APPLE_API_PRIVATE_KEY` (for `xcrun notarytool` + `stapler`)
 3. **Landing Page (`.github/workflows/pages.yml`)**: Deploys `site/` to GitHub Pages whenever `site/**` updates on `main` or `stable`.
 
 > **Note on macOS 27 SDK:** `Package.swift` targets `macOS 27.0`. If GitHub-hosted `macos-latest` runners do not yet include the macOS 27 SDK, register your Apple silicon Mac as a self-hosted runner and set `runs-on: [self-hosted, macOS, ARM64]` in `ci.yml` and `release.yml`.

@@ -49,6 +49,8 @@ private struct GeneralSettings: View {
             }
             Section {
                 Toggle(isOn: Binding(get: { prefs.launchAtLogin }, set: { prefs.launchAtLogin = $0 })) { HelpLabel("Launch at Login", .launchAtLogin) }
+                Toggle(isOn: $prefs.checkForUpdatesAutomatically) { HelpLabel("Automatically Check for Updates", .autoUpdates) }
+                Button("Check for Updates…") { UpdateChecker.shared.checkForUpdates(silent: false) }
             }
         }
         .formStyle(.grouped)

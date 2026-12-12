@@ -103,6 +103,7 @@ final class Preferences: ObservableObject {
     @Published var textRecognition: Bool { didSet { defaults.set(textRecognition, forKey: "textRecognition") } }
     @Published var recognitionMode: RecognitionMode { didSet { save(recognitionMode, "recognitionMode") } }
     @Published var linkPreviews: Bool { didSet { defaults.set(linkPreviews, forKey: "linkPreviews") } }
+    @Published var checkForUpdatesAutomatically: Bool { didSet { defaults.set(checkForUpdatesAutomatically, forKey: "checkForUpdatesAutomatically") } }
     @Published var saveUniversalImmediately: Bool { didSet { defaults.set(saveUniversalImmediately, forKey: "saveUniversalImmediately") } }
     @Published var sequenceTimeout: SequenceTimeout { didSet { save(sequenceTimeout, "sequenceTimeout") } }
     @Published var newLineAfterSequentialPaste: Bool { didSet { defaults.set(newLineAfterSequentialPaste, forKey: "newLineAfterSequentialPaste") } }
@@ -125,6 +126,7 @@ final class Preferences: ObservableObject {
         textRecognition = defaults.object(forKey: "textRecognition") as? Bool ?? true
         recognitionMode = Preferences.load("recognitionMode") ?? .fast
         linkPreviews = defaults.object(forKey: "linkPreviews") as? Bool ?? false
+        checkForUpdatesAutomatically = defaults.object(forKey: "checkForUpdatesAutomatically") as? Bool ?? false
         saveUniversalImmediately = defaults.object(forKey: "saveUniversalImmediately") as? Bool ?? false
         sequenceTimeout = Preferences.load("sequenceTimeout") ?? .oneMinute
         newLineAfterSequentialPaste = defaults.object(forKey: "newLineAfterSequentialPaste") as? Bool ?? true

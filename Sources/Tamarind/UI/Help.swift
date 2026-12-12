@@ -8,7 +8,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
     case pasteSequentially, resetSequence, sequenceTimeout, sequenceNewLine
     case disabledApps, pins, rename, deleteEntries
     case skinTone, emojiPrimaryAction, emojiPins, frequentlyUsed, customKeywords, pasteKeepOpen
-    case accessibility, launchAtLogin, network, storage
+    case accessibility, launchAtLogin, network, storage, sendFeedback, autoUpdates
 
     var id: String { rawValue }
 
@@ -19,7 +19,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
              .primaryAction, .plainText, .updateHistory, .disabledApps, .pins, .rename, .deleteEntries: return "Clipboard History"
         case .pasteSequentially, .resetSequence, .sequenceTimeout, .sequenceNewLine: return "Paste Sequentially"
         case .skinTone, .emojiPrimaryAction, .emojiPins, .frequentlyUsed, .customKeywords, .pasteKeepOpen: return "Emoji & Symbols"
-        case .accessibility, .launchAtLogin, .network, .storage: return "Permissions & Privacy"
+        case .accessibility, .launchAtLogin, .network, .storage, .sendFeedback, .autoUpdates: return "Permissions & Privacy"
         }
     }
 
@@ -56,6 +56,8 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .launchAtLogin: return "What does Launch at Login do?"
         case .network: return "Does Tamarind use the internet?"
         case .storage: return "Where is my data stored?"
+        case .sendFeedback: return "What does Send Feedback… send?"
+        case .autoUpdates: return "How do updates work?"
         }
     }
 
@@ -123,6 +125,10 @@ enum HelpTopic: String, CaseIterable, Identifiable {
             return "Not by default. Everything runs locally unless you turn on Link Previews in Settings, which fetches only the title and icon for http/https links you preview."
         case .storage:
             return "Only on this Mac, inside Tamarind's own private folder. Nothing is synced or uploaded."
+        case .sendFeedback:
+            return "It opens a new GitHub issue in your browser labeled feedback, prefilled only with your Tamarind version and macOS version—never anything from your clipboard."
+        case .autoUpdates:
+            return "Off by default. When enabled (or when you click Check for Updates…), Tamarind checks GitHub's latest release tag and lets you open the .dmg download. No personal or clipboard data is sent."
         }
     }
 }

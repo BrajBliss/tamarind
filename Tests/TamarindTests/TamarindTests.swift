@@ -121,4 +121,14 @@ struct TamarindTests {
         #expect(purpleHeart != nil)
         #expect(fire != purpleHeart)
     }
+
+    // MARK: - UpdateChecker
+
+    @Test("UpdateChecker compares semantic version strings")
+    func updateCheckerVersionComparison() {
+        #expect(UpdateChecker.isNewer("1.0.1", than: "1.0.0") == true)
+        #expect(UpdateChecker.isNewer("1.1.0", than: "1.0.9") == true)
+        #expect(UpdateChecker.isNewer("1.0.0", than: "1.0.0") == false)
+        #expect(UpdateChecker.isNewer("0.9.9", than: "1.0.0") == false)
+    }
 }
