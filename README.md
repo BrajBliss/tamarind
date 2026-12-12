@@ -11,7 +11,12 @@ A small menu-bar app with two keyboard-driven launchers: **Clipboard History** a
 ## Install & Run
 
 ### Option 1: Direct Download (macOS)
-Download the latest Apple silicon `.dmg` from the **[Stable Releases](https://github.com/BrajBliss/tamarind/releases/latest)** page and drag **Tamarind.app** to **Applications**.
+1. Download the latest Apple silicon `.dmg` from **[Stable Releases](https://github.com/BrajBliss/tamarind/releases/latest)**.
+2. Open the `.dmg` and drag **Tamarind.app** into the **Applications** folder (don't launch it from inside the disk image, or it won't stay installed after ejecting).
+3. On first launch, if macOS shows *"Apple could not verify…"* / *"Not Opened"*:
+   - Click **Done** (or **OK**).
+   - Open **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway**.
+   - Enter your Mac password or Touch ID, then click **Open**.
 
 ### Option 2: Build from Terminal
 Needs Xcode Command Line Tools (`xcode-select --install`):
