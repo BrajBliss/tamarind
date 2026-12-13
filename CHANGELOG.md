@@ -2,6 +2,11 @@
 
 All notable changes to Tamarind are documented in this file.
 
+## [1.2.1] - 2026-12-13
+
+### Fixed
+- Fixed in-app updater failing with "Could not mount the downloaded .dmg" inside App Sandbox by using the release `.zip` with `ditto` + `codesign` verification and `NSOpenPanel` confirmation for `/Applications`.
+
 ## [1.2.0] - 2026-12-13
 
 ### Added

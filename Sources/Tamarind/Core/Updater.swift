@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 import SwiftUI
 
-/// Checks GitHub Releases for the selected channel and installs the update .dmg with a progress UI.
+/// Checks GitHub Releases for the selected channel and installs the update .zip in-app inside the sandbox.
 final class UpdateChecker: NSObject, ObservableObject, URLSessionDownloadDelegate {
     static let shared = UpdateChecker()
 
@@ -10,7 +10,7 @@ final class UpdateChecker: NSObject, ObservableObject, URLSessionDownloadDelegat
         case idle
         case checking
         case upToDate(version: String, channel: UpdateChannel)
-        case available(latest: String, current: String, dmgURL: URL?, fallbackURL: String)
+        case available(latest: String, current: String, zipURL: URL?, fallbackURL: String)
         case downloading(progress: Double)
         case installing
         case failed(String)
@@ -82,9 +82,9 @@ final class UpdateChecker: NSObject, ObservableObject, URLSessionDownloadDelegat
             let current = self.currentVersion
             DispatchQueue.main.async {
                 if Self.isNewer(latest, than: current) {
-                    let dmgURL = release.assets.first(where: { $0.name.hasSuffix(".dmg") }).flatMap { URL(string: $0.browser_download_url) }
+                    let zipURL = release.assets.first(where: { $0.name.hasSuffix(".zip") }).flatMap { URL(string: $0.browser_download_url) }
                     self.fallbackURL = release.html_url
-                    self.state = .available(latest: latest, current: current, dmgURL: dmgURL, fallbackURL: release.html_url)
+                    self.state = .available(latest: latest, current: current, zipURL: zipURL, fallbackURL: release.html_url)
                     if silent { self.showWindow() }
                 } else if !silent {
                     self.state = .upToDate(version: current, channel: channel)
@@ -125,29 +125,39 @@ final class UpdateChecker: NSObject, ObservableObject, URLSessionDownloadDelegat
     }
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
-        let dmgURL = FileManager.default.temporaryDirectory.appendingPathComponent("Tamarind-update-\(UUID().uuidString).dmg")
+        let workDir = FileManager.default.temporaryDirectory.appendingPathComponent("Tamarind-update-\(UUID().uuidString)", isDirectory: true)
+        let zipURL = workDir.appendingPathComponent("Tamarind.zip")
         do {
-            try FileManager.default.moveItem(at: location, to: dmgURL)
+            try FileManager.default.createDirectory(at: workDir, withIntermediateDirectories: true)
+            try FileManager.default.moveItem(at: location, to: zipURL)
         } catch {
             DispatchQueue.main.async { self.state = .failed("Could not save the downloaded update.") }
             return
         }
-        defer { try? FileManager.default.removeItem(at: dmgURL) }
+        defer { try? FileManager.default.removeItem(at: workDir) }
 
         DispatchQueue.main.async { self.state = .installing }
 
-        guard let mountPoint = attachDMG(at: dmgURL) else {
-            DispatchQueue.main.async { self.state = .failed("Could not mount the downloaded .dmg.") }
+        let extractDir = workDir.appendingPathComponent("extracted", isDirectory: true)
+        guard extractZip(at: zipURL, to: extractDir) else {
+            DispatchQueue.main.async { self.state = .failed("Could not unpack the downloaded update.") }
             return
         }
-        defer { detachDMG(at: mountPoint) }
+        try? FileManager.default.removeItem(at: zipURL)
 
-        let sourceApp = mountPoint.appendingPathComponent("Tamarind.app")
+        let sourceApp = extractDir.appendingPathComponent("Tamarind.app")
         guard verifyApp(at: sourceApp) else {
             DispatchQueue.main.async { self.state = .failed("Update failed signature or bundle verification.") }
             return
         }
-        let destinationApp = URL(fileURLWithPath: "/Applications/Tamarind.app")
+
+        let destinationDir = resolveApplicationsFolder()
+        guard let destinationDir else {
+            DispatchQueue.main.async { self.state = .failed("Update cancelled.") }
+            return
+        }
+
+        let destinationApp = destinationDir.appendingPathComponent("Tamarind.app")
         do {
             if FileManager.default.fileExists(atPath: destinationApp.path) {
                 try FileManager.default.removeItem(at: destinationApp)
@@ -161,7 +171,7 @@ final class UpdateChecker: NSObject, ObservableObject, URLSessionDownloadDelegat
                 }
             }
         } catch {
-            DispatchQueue.main.async { self.state = .failed("Could not replace Tamarind.app in Applications.") }
+            DispatchQueue.main.async { self.state = .failed("Could not replace Tamarind.app in \(destinationDir.lastPathComponent).") }
         }
     }
 
@@ -204,20 +214,14 @@ final class UpdateChecker: NSObject, ObservableObject, URLSessionDownloadDelegat
         win.makeKeyAndOrderFront(nil)
     }
 
-    private func attachDMG(at url: URL) -> URL? {
+    private func extractZip(at zipURL: URL, to destination: URL) -> Bool {
+        try? FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
         let process = Process()
-        let pipe = Pipe()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil")
-        process.arguments = ["attach", url.path, "-nobrowse", "-quiet", "-plist"]
-        process.standardOutput = pipe
-        guard (try? process.run()) != nil else { return nil }
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+        process.arguments = ["-x", "-k", zipURL.path, destination.path]
+        guard (try? process.run()) != nil else { return false }
         process.waitUntilExit()
-        guard process.terminationStatus == 0 else { return nil }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        guard let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
-              let entities = plist["system-entities"] as? [[String: Any]],
-              let path = entities.compactMap({ $0["mount-point"] as? String }).first else { return nil }
-        return URL(fileURLWithPath: path)
+        return process.terminationStatus == 0
     }
 
     private func verifyApp(at url: URL) -> Bool {
@@ -230,12 +234,24 @@ final class UpdateChecker: NSObject, ObservableObject, URLSessionDownloadDelegat
         return process.terminationStatus == 0
     }
 
-    private func detachDMG(at mountPoint: URL) {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil")
-        process.arguments = ["detach", mountPoint.path, "-quiet"]
-        try? process.run()
-        process.waitUntilExit()
+    /// App Sandbox blocks writing to /Applications unless the user confirms the folder once via NSOpenPanel.
+    private func resolveApplicationsFolder() -> URL? {
+        let defaultURL = URL(fileURLWithPath: "/Applications", isDirectory: true)
+        if FileManager.default.isWritableFile(atPath: defaultURL.path) { return defaultURL }
+
+        var chosen: URL?
+        DispatchQueue.main.sync {
+            NSApp.activate(ignoringOtherApps: true)
+            let panel = NSOpenPanel()
+            panel.message = "Select your Applications folder to install the Tamarind update."
+            panel.prompt = "Install Here"
+            panel.directoryURL = defaultURL
+            panel.canChooseFiles = false
+            panel.canChooseDirectories = true
+            panel.allowsMultipleSelection = false
+            if panel.runModal() == .OK { chosen = panel.url }
+        }
+        return chosen
     }
 }
 
@@ -256,14 +272,14 @@ private struct UpdateWindowView: View {
                 Text("Tamarind \(version) is the latest version on the \(channel.title) channel.")
                     .font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 Button("OK") { updater.closeWindow() }.keyboardShortcut(.defaultAction)
-            case let .available(latest, current, dmgURL, fallbackURL):
+            case let .available(latest, current, zipURL, fallbackURL):
                 Text("Tamarind \(latest) is available").font(.headline)
-                Text("You're currently on version \(current). The .dmg will be deleted automatically after installation.")
+                Text("You're currently on version \(current). The downloaded archive is deleted automatically after installation.")
                     .font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 HStack(spacing: 10) {
                     Button("Later") { updater.closeWindow() }
-                    if let dmgURL {
-                        Button("Install Update") { updater.install(from: dmgURL) }.keyboardShortcut(.defaultAction)
+                    if let zipURL {
+                        Button("Install Update") { updater.install(from: zipURL) }.keyboardShortcut(.defaultAction)
                     } else if let url = URL(string: fallbackURL) {
                         Button("Open Release Page") { NSWorkspace.shared.open(url); updater.closeWindow() }.keyboardShortcut(.defaultAction)
                     }
@@ -279,7 +295,7 @@ private struct UpdateWindowView: View {
             case .installing:
                 Text("Installing Update…").font(.headline)
                 ProgressView().controlSize(.small)
-                Text("Copying Tamarind.app to Applications and cleaning up…")
+                Text("Replacing Tamarind.app in Applications and cleaning up…")
                     .font(.caption).foregroundStyle(.secondary)
             case let .failed(message):
                 Text("Update Failed").font(.headline)
