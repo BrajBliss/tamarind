@@ -2,6 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import Combine
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum ClipFilter: String, CaseIterable, Identifiable {
     case all, text, images, files, links, emails, colors
@@ -146,6 +147,51 @@ final class ClipboardModel: LauncherModel {
         HUD.show("Copied to Clipboard")
     }
 
+    func saveAsFile(_ item: ClipItem) {
+        close()
+        NSApp.activate(ignoringOtherApps: true)
+        let panel = NSSavePanel()
+        panel.canCreateDirectories = true
+
+        if item.kind == .image {
+            panel.allowedContentTypes = [.png, .jpeg, .tiff]
+            let baseName = (item.customTitle?.isEmpty == false ? item.customTitle! : "Image")
+                .replacingOccurrences(of: "/", with: "-")
+            panel.nameFieldStringValue = "\(baseName).png"
+            guard panel.runModal() == .OK, let dest = panel.url,
+                  let png = try? Data(contentsOf: store.blobURL(item, "png")) else { return }
+            let ext = dest.pathExtension.lowercased()
+            let outputData: Data?
+            if (ext == "jpg" || ext == "jpeg"), let rep = NSBitmapImageRep(data: png) {
+                outputData = rep.representation(using: .jpeg, properties: [.compressionFactor: 0.92])
+            } else if (ext == "tif" || ext == "tiff"), let rep = NSBitmapImageRep(data: png) {
+                outputData = rep.representation(using: .tiff, properties: [:])
+            } else {
+                outputData = png
+            }
+            guard let data = outputData else { return }
+            do {
+                try data.write(to: dest, options: .atomic)
+                HUD.show("Saved \(dest.lastPathComponent)")
+            } catch {
+                HUD.show("Could Not Save File", symbol: "exclamationmark.circle.fill")
+            }
+        } else if item.kind == .file, let first = item.filePaths.first {
+            let source = URL(fileURLWithPath: first)
+            panel.nameFieldStringValue = source.lastPathComponent
+            guard panel.runModal() == .OK, let dest = panel.url else { return }
+            do {
+                if FileManager.default.fileExists(atPath: dest.path) {
+                    try FileManager.default.removeItem(at: dest)
+                }
+                try FileManager.default.copyItem(at: source, to: dest)
+                HUD.show("Saved \(dest.lastPathComponent)")
+            } catch {
+                HUD.show("Could Not Save File", symbol: "exclamationmark.circle.fill")
+            }
+        }
+    }
+
     func startRename() {
         guard let item = selectedItem else { return }
         renameText = item.customTitle ?? item.displayTitle
@@ -232,6 +278,11 @@ final class ClipboardModel: LauncherModel {
                 self?.close()
                 NSWorkspace.shared.activateFileViewerSelecting(item.filePaths.map { URL(fileURLWithPath: $0) })
                 _ = path
+            })
+        }
+        if item.kind == .image || item.kind == .file {
+            actions.append(PanelAction(title: "Save as File…", icon: "square.and.arrow.down", shortcut: .cmdS) { [weak self] in
+                self?.saveAsFile(item)
             })
         }
         if let recognized = item.recognizedText {
