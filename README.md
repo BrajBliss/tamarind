@@ -36,7 +36,7 @@ On first launch macOS asks for **Accessibility** access. Tamarind needs it to pa
 | Open Clipboard History | ⌥⌘V (change in Settings) |
 | Open Emoji | ⌃⌘E (change in Settings) |
 | Both | ↵ paste · ⌘↵ copy · ⌘K actions · ⌘. pin · ⌘E rename / keywords · ⌘, settings · Esc clear / close |
-| Clipboard | ⇧⌘V paste as plain text · ⌘P cycle type filter · ⌘O open link / show in Finder · ⌘X delete · ⇧⌘X delete entries… |
+| Clipboard | ⇧⌘V paste as plain text · ⌘P cycle type filter · ⌘O open link / show in Finder · ⌘S save image/file · ⌘X delete · ⇧⌘X delete entries… |
 | Paste Sequentially / Reset | No default; set in Settings. Each press pastes the next older entry |
 | Emoji | ⇧⌘↵ paste and keep open · ⌥⌘V paste with skin tone · ⌥⇧⌘C copy Unicode · ⌥⌘↑/↓ reorder pins |
 

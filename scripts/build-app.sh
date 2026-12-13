@@ -41,15 +41,15 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-# App Sandbox: network.client is used only when the user opts into Link Previews in Settings.
-# files.user-selected.read-only is for apps picked in Settings → Disabled Applications.
+# App Sandbox: network.client is used only when the user opts into Link Previews or Updates.
+# files.user-selected.read-write supports Disabled Applications and Save as File….
 cat > build/Tamarind.entitlements <<ENT
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
     <key>com.apple.security.app-sandbox</key><true/>
-    <key>com.apple.security.files.user-selected.read-only</key><true/>
+    <key>com.apple.security.files.user-selected.read-write</key><true/>
     <key>com.apple.security.network.client</key><true/>
 </dict>
 </plist>

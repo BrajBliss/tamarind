@@ -2,6 +2,11 @@
 
 All notable changes to Tamarind are documented in this file.
 
+## [1.2.0] - 2026-12-13
+
+### Added
+- **Save as File…** (`⌘S`) in Clipboard History to save copied images (PNG, JPEG, TIFF) or files directly via `NSSavePanel`.
+
 ## [1.1.1] - 2026-12-13
 
 ### Fixed

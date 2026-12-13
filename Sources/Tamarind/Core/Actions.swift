@@ -34,6 +34,7 @@ extension Shortcut {
     static let cmdE = Shortcut.cmd(kVK_ANSI_E)
     static let cmdP = Shortcut.cmd(kVK_ANSI_P)
     static let cmdO = Shortcut.cmd(kVK_ANSI_O)
+    static let cmdS = Shortcut.cmd(kVK_ANSI_S)
     static let cmdX = Shortcut.cmd(kVK_ANSI_X)
     static let shiftCmdX = Shortcut(keyCode: kVK_ANSI_X, modifiers: [.shift, .command])
     static let optCmdV = Shortcut(keyCode: kVK_ANSI_V, modifiers: [.option, .command])
