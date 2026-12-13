@@ -128,7 +128,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .sendFeedback:
             return "It opens a new GitHub issue in your browser labeled feedback, prefilled only with your Tamarind version and macOS version—never anything from your clipboard."
         case .autoUpdates:
-            return "Off by default. Checks the selected Update Channel (Stable by default) on GitHub Releases, installs the .dmg into Applications, and permanently deletes the .dmg afterward. To roll back to an older version, reinstall it manually."
+            return "Off by default. Checks the selected Update Channel (Stable by default) on GitHub Releases, unpacks the update inside the sandbox, installs it to Applications, and permanently deletes the download afterward. To roll back to an older version, reinstall it manually."
         }
     }
 }
