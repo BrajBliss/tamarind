@@ -35,7 +35,7 @@ enum Paster {
             return
         }
         // Give the target app a beat to take focus back before the keystroke lands.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
             let source = CGEventSource(stateID: .combinedSessionState)
             let keyV = CGKeyCode(kVK_ANSI_V)
             let down = CGEvent(keyboardEventSource: source, virtualKey: keyV, keyDown: true)
