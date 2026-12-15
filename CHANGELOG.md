@@ -2,6 +2,15 @@
 
 All notable changes to Tamarind are documented in this file.
 
+## [1.3.0] - 2026-12-16
+
+### Added
+- **What's New** changelog inside the `Tamarind Updates` window before installing, plus a one-time **What's New** window shown automatically after an in-app update completes.
+- **Changelog** window in **Settings → About → Help & Feedback** showing release notes for every version.
+
+### Fixed
+- Fixed truncated text in `Tamarind Updates` by widening the window and wrapping description text cleanly.
+
 ## [1.2.3] - 2026-12-15
 
 ### Fixed
