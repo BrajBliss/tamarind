@@ -175,6 +175,7 @@ private struct AboutSettings: View {
             Section("Help & Feedback") {
                 Button("Help & FAQ") { AppDelegate.shared?.openFAQ() }
                 Button("Privacy") { AppDelegate.shared?.openPrivacy() }
+                Button("Changelog") { AppDelegate.shared?.openChangelog() }
                 Button("Send Feedback…") { AppDelegate.shared?.sendFeedback() }
             }
         }
