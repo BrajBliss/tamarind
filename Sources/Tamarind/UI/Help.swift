@@ -306,3 +306,146 @@ struct AboutView: View {
         .frame(maxWidth: compact ? .infinity : 360)
     }
 }
+
+private struct GitHubRelease: Decodable, Identifiable {
+    let tag_name: String
+    let name: String?
+    let body: String?
+    let published_at: String?
+    let html_url: String
+    let draft: Bool
+    let prerelease: Bool
+    var id: String { tag_name }
+}
+
+private final class ChangelogLoader: ObservableObject {
+    @Published var releases: [GitHubRelease] = []
+    @Published var isLoading = true
+    @Published var errorMessage: String?
+
+    @MainActor
+    func fetch() async {
+        isLoading = true
+        errorMessage = nil
+        do {
+            var request = URLRequest(url: URL(string: "https://api.github.com/repos/BrajBliss/tamarind/releases?per_page=30")!)
+            request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+            request.timeoutInterval = 15
+            let (data, response) = try await URLSession.shared.data(for: request)
+            if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                throw URLError(.badServerResponse)
+            }
+            let decoded = try JSONDecoder().decode([GitHubRelease].self, from: data)
+            releases = decoded.filter { !$0.draft }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        isLoading = false
+    }
+}
+
+struct ChangelogView: View {
+    @StateObject private var loader = ChangelogLoader()
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if loader.isLoading && loader.releases.isEmpty {
+                VStack(spacing: 12) {
+                    ProgressView()
+                    Text("Loading release notes from GitHub…")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let errorMessage = loader.errorMessage, loader.releases.isEmpty {
+                VStack(spacing: 12) {
+                    Image(systemName: "wifi.exclamationmark")
+                        .font(.system(size: 28))
+                        .foregroundStyle(.secondary)
+                    Text("Could not load changelog")
+                        .font(.headline)
+                    Text(errorMessage)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    HStack(spacing: 10) {
+                        Button("Try Again") { Task { await loader.fetch() } }
+                        Button("Open on GitHub") {
+                            NSWorkspace.shared.open(URL(string: "https://github.com/BrajBliss/tamarind/releases")!)
+                        }
+                    }
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 22) {
+                        HStack(alignment: .firstTextBaseline) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Changelog").font(.largeTitle.weight(.bold))
+                                Text("Release history fetched from GitHub Releases.")
+                                    .font(.title3)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button("Refresh") { Task { await loader.fetch() } }
+                                .disabled(loader.isLoading)
+                        }
+
+                        ForEach(loader.releases) { release in
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    Text(release.name?.isEmpty == false ? release.name! : release.tag_name)
+                                        .font(.title3.weight(.semibold))
+                                    if release.prerelease {
+                                        Text("Pre-release")
+                                            .font(.caption2.weight(.medium))
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                            .background(Theme.Palette.accent.opacity(0.18), in: Capsule())
+                                            .foregroundStyle(Theme.Palette.accent)
+                                    }
+                                    if let date = formattedDate(release.published_at) {
+                                        Text(date)
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    if let url = URL(string: release.html_url) {
+                                        Link("GitHub", destination: url)
+                                            .font(.caption)
+                                    }
+                                }
+
+                                let notes = (release.body ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                                if notes.isEmpty {
+                                    Text("No release notes provided.")
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(.secondary)
+                                } else {
+                                    Text(notes)
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .textSelection(.enabled)
+                                }
+                            }
+                            if release.id != loader.releases.last?.id {
+                                Divider()
+                            }
+                        }
+                    }
+                    .padding(24)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+        .frame(width: 520, height: 560)
+        .task { await loader.fetch() }
+    }
+
+    private func formattedDate(_ iso: String?) -> String? {
+        guard let iso, iso.count >= 10 else { return nil }
+        return String(iso.prefix(10))
+    }
+}

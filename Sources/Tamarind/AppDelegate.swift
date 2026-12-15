@@ -34,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.global(qos: .utility).async { _ = EmojiData.groups }
 
         if !Paster.isTrusted { Paster.requestAccess() }
+        UpdateChecker.shared.showWhatsNewIfUpdated()
         if prefs.checkForUpdatesAutomatically { UpdateChecker.shared.checkForUpdates(silent: true) }
     }
 
@@ -91,6 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func openSettings() { show(window: "settings", title: "Tamarind Settings") { SettingsView() } }
     @objc func openFAQ() { show(window: "faq", title: "Tamarind Help & FAQ") { FAQView() } }
     @objc func openPrivacy() { show(window: "privacy", title: "Tamarind Privacy") { PrivacyView() } }
+    @objc func openChangelog() { show(window: "changelog", title: "Tamarind Changelog") { ChangelogView() } }
     @objc func checkForUpdates() { UpdateChecker.shared.checkForUpdates(silent: false) }
 
     @objc func openAbout() { show(window: "about", title: "About Tamarind") { AboutView() } }
