@@ -151,10 +151,13 @@ final class UpdateChecker: NSObject, ObservableObject, URLSessionDownloadDelegat
             return
         }
 
-        let destinationDir = resolveApplicationsFolder()
-        guard let destinationDir else {
+        let resolved = resolveApplicationsFolder()
+        guard let destinationDir = resolved.url else {
             DispatchQueue.main.async { self.state = .failed("Update cancelled.") }
             return
+        }
+        defer {
+            if resolved.isScoped { destinationDir.stopAccessingSecurityScopedResource() }
         }
 
         let destinationApp = destinationDir.appendingPathComponent("Tamarind.app")
@@ -234,16 +237,34 @@ final class UpdateChecker: NSObject, ObservableObject, URLSessionDownloadDelegat
         return process.terminationStatus == 0
     }
 
-    /// App Sandbox blocks writing to /Applications unless the user confirms the folder once via NSOpenPanel.
-    private func resolveApplicationsFolder() -> URL? {
+    private static let applicationsBookmarkKey = "applicationsFolderBookmark"
+
+    /// App Sandbox blocks writing to /Applications unless the user grants access once;
+    /// a security-scoped bookmark remembers that permission across all future updates.
+    private func resolveApplicationsFolder() -> (url: URL?, isScoped: Bool) {
         let defaultURL = URL(fileURLWithPath: "/Applications", isDirectory: true)
-        if FileManager.default.isWritableFile(atPath: defaultURL.path) { return defaultURL }
+        if FileManager.default.isWritableFile(atPath: defaultURL.path) { return (defaultURL, false) }
+
+        if let data = UserDefaults.standard.data(forKey: Self.applicationsBookmarkKey) {
+            var stale = false
+            if let bookmarked = try? URL(
+                resolvingBookmarkData: data,
+                options: .withSecurityScope,
+                relativeTo: nil,
+                bookmarkDataIsStale: &stale
+            ), bookmarked.startAccessingSecurityScopedResource() {
+                if stale, let refreshed = try? bookmarked.bookmarkData(options: .withSecurityScope) {
+                    UserDefaults.standard.set(refreshed, forKey: Self.applicationsBookmarkKey)
+                }
+                return (bookmarked, true)
+            }
+        }
 
         var chosen: URL?
         DispatchQueue.main.sync {
             NSApp.activate(ignoringOtherApps: true)
             let panel = NSOpenPanel()
-            panel.message = "Select your Applications folder to install the Tamarind update."
+            panel.message = "Select your Applications folder once so Tamarind can install updates automatically."
             panel.prompt = "Install Here"
             panel.directoryURL = defaultURL
             panel.canChooseFiles = false
@@ -251,7 +272,11 @@ final class UpdateChecker: NSObject, ObservableObject, URLSessionDownloadDelegat
             panel.allowsMultipleSelection = false
             if panel.runModal() == .OK { chosen = panel.url }
         }
-        return chosen
+        guard let chosen else { return (nil, false) }
+        if let bookmark = try? chosen.bookmarkData(options: .withSecurityScope) {
+            UserDefaults.standard.set(bookmark, forKey: Self.applicationsBookmarkKey)
+        }
+        return (chosen, false)
     }
 }
 

@@ -2,6 +2,11 @@
 
 All notable changes to Tamarind are documented in this file.
 
+## [1.2.3] - 2026-12-15
+
+### Fixed
+- Saved a security-scoped bookmark for `/Applications` on first update so future in-app updates install automatically without asking for the folder again.
+
 ## [1.2.2] - 2026-12-15
 
 ### Fixed
