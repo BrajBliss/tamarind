@@ -146,12 +146,12 @@ final class EmojiModel: LauncherModel {
 
     func paste(_ text: String, _ emoji: Emoji, keepOpen: Bool = false) {
         Paster.writeString(text)
-        store.recordUse(emoji)
         close()
         Paster.sendPaste()
+        store.recordUse(emoji)
         if keepOpen {
             keepStateOnNextShow = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.reopen() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in self?.reopen() }
         }
     }
 

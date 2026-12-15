@@ -99,6 +99,7 @@ private struct EmojiGrid: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 6) {
+                    Color.clear.frame(height: 0).id("top")
                     ForEach(Array(model.sections.enumerated()), id: \.element.id) { sectionIndex, section in
                         Text(section.title)
                             .font(Theme.Typography.sectionHeader)
@@ -121,9 +122,12 @@ private struct EmojiGrid: View {
                 .padding(.bottom, 14)
             }
             .onChange(of: model.selection) { _, position in
-                let rowID = "row-\(position.section)-\(position.index / EmojiModel.columns)"
-                withAnimation(.easeOut(duration: 0.12)) {
-                    proxy.scrollTo(rowID, anchor: .center)
+                let firstSection = model.sections.firstIndex { !$0.emojis.isEmpty } ?? 0
+                if position.section == firstSection && position.index < EmojiModel.columns {
+                    withAnimation(.easeOut(duration: 0.12)) { proxy.scrollTo("top", anchor: .top) }
+                } else {
+                    let rowID = "row-\(position.section)-\(position.index / EmojiModel.columns)"
+                    withAnimation(.easeOut(duration: 0.12)) { proxy.scrollTo(rowID, anchor: .center) }
                 }
             }
         }
@@ -168,6 +172,7 @@ private struct EmojiCell: View {
     var hue: Color?
     var isSymbol: Bool
     var isSelected: Bool
+    @StateObject private var isHovered = Box(false)
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.cell, style: .continuous)
@@ -177,18 +182,19 @@ private struct EmojiCell: View {
             .frame(maxWidth: .infinity)
             .frame(height: Theme.Size.emojiCell)
             .background {
-                if let hue {
+                if let hue, isSelected || isHovered.value {
                     RadialGradient(
-                        colors: [hue.opacity(isSelected ? 0.42 : 0.2), .clear],
+                        colors: [hue.opacity(isSelected ? 0.42 : 0.26), .clear],
                         center: .center,
                         startRadius: 2,
                         endRadius: 34
                     )
                 }
             }
-            .background(shape.fill(isSelected ? Theme.Palette.selectionStrong : Theme.Palette.fillSubtle))
+            .background(shape.fill(isSelected ? Theme.Palette.selectionStrong : (isHovered.value ? Theme.Palette.selection : Theme.Palette.fillSubtle)))
             .overlay(shape.strokeBorder(isSelected ? (hue ?? Theme.Palette.accent).opacity(0.9) : .clear, lineWidth: 2))
             .contentShape(shape)
+            .onHover { isHovered.value = $0 }
             .animation(Theme.Motion.select, value: isSelected)
     }
 }

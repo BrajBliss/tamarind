@@ -123,6 +123,7 @@ private struct ClipList: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2, pinnedViews: []) {
+                    Color.clear.frame(height: 0).id("top")
                     ForEach(model.sections) { section in
                         Text(section.title)
                             .font(Theme.Typography.sectionHeader)
@@ -143,7 +144,14 @@ private struct ClipList: View {
             }
             .onChange(of: model.selectedID) { _, id in
                 guard let id else { return }
-                proxy.scrollTo(id)
+                if id == model.flatItems.first?.id {
+                    proxy.scrollTo("top", anchor: .top)
+                } else {
+                    proxy.scrollTo(id)
+                }
+            }
+            .onChange(of: model.scrollToTopToken) { _, _ in
+                withAnimation(Theme.Motion.pin) { proxy.scrollTo("top", anchor: .top) }
             }
         }
     }

@@ -2,6 +2,14 @@
 
 All notable changes to Tamarind are documented in this file.
 
+## [1.2.2] - 2026-12-15
+
+### Fixed
+- Removed resting hue tint behind emoji cells so the hue glow appears only when hovering or selected.
+- Sped up pasting (`0.01s` delay and closing/pasting before recording history/usage) so quick Enter/Send keypresses don't beat the paste.
+- Scrolling up to the top entry in Clipboard History or Emoji now scrolls all the way to the top header.
+- Pinning an entry in Clipboard History now scrolls to the top automatically.
+
 ## [1.2.1] - 2026-12-13
 
 ### Fixed
