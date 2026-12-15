@@ -34,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.global(qos: .utility).async { _ = EmojiData.groups }
 
         if !Paster.isTrusted { Paster.requestAccess() }
+        UpdateChecker.shared.showWhatsNewIfUpdated()
         if prefs.checkForUpdatesAutomatically { UpdateChecker.shared.checkForUpdates(silent: true) }
     }
 

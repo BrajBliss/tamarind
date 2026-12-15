@@ -10,7 +10,7 @@ final class UpdateChecker: NSObject, ObservableObject, URLSessionDownloadDelegat
         case idle
         case checking
         case upToDate(version: String, channel: UpdateChannel)
-        case available(latest: String, current: String, zipURL: URL?, fallbackURL: String)
+        case available(latest: String, current: String, notes: String, zipURL: URL?, fallbackURL: String)
         case downloading(progress: Double)
         case installing
         case failed(String)
@@ -18,14 +18,21 @@ final class UpdateChecker: NSObject, ObservableObject, URLSessionDownloadDelegat
 
     @Published private(set) var state: State = .idle
 
+    private static let pendingWhatsNewVersionKey = "pendingWhatsNewVersion"
+    private static let pendingWhatsNewNotesKey = "pendingWhatsNewNotes"
+
     private var window: NSWindow?
+    private var whatsNewWindow: NSWindow?
     private var downloadTask: URLSessionDownloadTask?
+    private var pendingVersion: String?
+    private var pendingNotes: String = ""
     private var fallbackURL: String = "https://github.com/BrajBliss/tamarind/releases"
     private lazy var session = URLSession(configuration: .default, delegate: self, delegateQueue: nil)
 
     private struct Release: Decodable {
         let tag_name: String
         let html_url: String
+        let body: String?
         let draft: Bool
         let assets: [Asset]
 
@@ -33,6 +40,32 @@ final class UpdateChecker: NSObject, ObservableObject, URLSessionDownloadDelegat
             let name: String
             let browser_download_url: String
         }
+    }
+
+    func showWhatsNewIfUpdated() {
+        let defaults = UserDefaults.standard
+        guard let version = defaults.string(forKey: Self.pendingWhatsNewVersionKey),
+              !version.isEmpty,
+              version == currentVersion || currentVersion.hasPrefix(version)
+        else { return }
+        let notes = defaults.string(forKey: Self.pendingWhatsNewNotesKey) ?? ""
+        defaults.removeObject(forKey: Self.pendingWhatsNewVersionKey)
+        defaults.removeObject(forKey: Self.pendingWhatsNewNotesKey)
+
+        let win = whatsNewWindow ?? {
+            let view = WhatsNewView(version: currentVersion, notes: notes) { [weak self] in
+                self?.whatsNewWindow?.close()
+            }
+            let w = NSWindow(contentViewController: NSHostingController(rootView: view))
+            w.title = "What's New in Tamarind \(currentVersion)"
+            w.styleMask = [.titled, .closable]
+            w.isReleasedWhenClosed = false
+            w.center()
+            whatsNewWindow = w
+            return w
+        }()
+        NSApp.activate(ignoringOtherApps: true)
+        win.makeKeyAndOrderFront(nil)
     }
 
     func checkForUpdates(silent: Bool) {
@@ -79,12 +112,15 @@ final class UpdateChecker: NSObject, ObservableObject, URLSessionDownloadDelegat
             }
 
             let latest = release.tag_name.trimmingCharacters(in: CharacterSet(charactersIn: "vV"))
+            let notes = (release.body ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let current = self.currentVersion
             DispatchQueue.main.async {
                 if Self.isNewer(latest, than: current) {
                     let zipURL = release.assets.first(where: { $0.name.hasSuffix(".zip") }).flatMap { URL(string: $0.browser_download_url) }
                     self.fallbackURL = release.html_url
-                    self.state = .available(latest: latest, current: current, zipURL: zipURL, fallbackURL: release.html_url)
+                    self.pendingVersion = latest
+                    self.pendingNotes = notes
+                    self.state = .available(latest: latest, current: current, notes: notes, zipURL: zipURL, fallbackURL: release.html_url)
                     if silent { self.showWindow() }
                 } else if !silent {
                     self.state = .upToDate(version: current, channel: channel)
@@ -166,6 +202,10 @@ final class UpdateChecker: NSObject, ObservableObject, URLSessionDownloadDelegat
                 try FileManager.default.removeItem(at: destinationApp)
             }
             try FileManager.default.copyItem(at: sourceApp, to: destinationApp)
+            if let pendingVersion {
+                UserDefaults.standard.set(pendingVersion, forKey: Self.pendingWhatsNewVersionKey)
+                UserDefaults.standard.set(pendingNotes, forKey: Self.pendingWhatsNewNotesKey)
+            }
             DispatchQueue.main.async {
                 let config = NSWorkspace.OpenConfiguration()
                 config.createsNewApplicationInstance = true
@@ -296,11 +336,29 @@ private struct UpdateWindowView: View {
                 Text("You're up to date").font(.headline)
                 Text("Tamarind \(version) is the latest version on the \(channel.title) channel.")
                     .font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 Button("OK") { updater.closeWindow() }.keyboardShortcut(.defaultAction)
-            case let .available(latest, current, zipURL, fallbackURL):
+            case let .available(latest, current, notes, zipURL, fallbackURL):
                 Text("Tamarind \(latest) is available").font(.headline)
                 Text("You're currently on version \(current). The downloaded archive is deleted automatically after installation.")
                     .font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !notes.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("What's New").font(.system(size: 12, weight: .semibold))
+                        ScrollView {
+                            Text(notes)
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxHeight: 130)
+                    }
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous).fill(Theme.Palette.fillSubtle))
+                    .overlay(RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous).stroke(Theme.Palette.hairline, lineWidth: 1))
+                }
                 HStack(spacing: 10) {
                     Button("Later") { updater.closeWindow() }
                     if let zipURL {
@@ -313,7 +371,7 @@ private struct UpdateWindowView: View {
                 Text("Downloading Update…").font(.headline)
                 ProgressView(value: progress, total: 1.0)
                     .tint(Theme.Palette.accent)
-                    .frame(width: 260)
+                    .frame(width: 280)
                 Text("\(Int(progress * 100))%")
                     .font(.caption).foregroundStyle(.secondary)
                 Button("Cancel") { updater.cancelDownload() }
@@ -322,9 +380,11 @@ private struct UpdateWindowView: View {
                 ProgressView().controlSize(.small)
                 Text("Replacing Tamarind.app in Applications and cleaning up…")
                     .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             case let .failed(message):
                 Text("Update Failed").font(.headline)
                 Text(message).font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
                     Button("Close") { updater.closeWindow() }
                     Button("Download Manually") {
@@ -337,6 +397,41 @@ private struct UpdateWindowView: View {
             }
         }
         .padding(24)
-        .frame(width: 360)
+        .frame(width: 420)
+    }
+}
+
+private struct WhatsNewView: View {
+    var version: String
+    var notes: String
+    var onClose: () -> Void
+
+    var body: some View {
+        VStack(spacing: 14) {
+            if let icon = NSApp.applicationIconImage {
+                Image(nsImage: icon).resizable().frame(width: 56, height: 56)
+            }
+            Text("Updated to Tamarind \(version)").font(.headline)
+            if !notes.isEmpty {
+                ScrollView {
+                    Text(notes)
+                        .font(.system(size: 13))
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
+                .frame(maxHeight: 200)
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous).fill(Theme.Palette.fillSubtle))
+                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous).stroke(Theme.Palette.hairline, lineWidth: 1))
+            } else {
+                Text("Tamarind \(version) is installed and ready.")
+                    .font(.system(size: 13)).foregroundStyle(.secondary)
+            }
+            Button("Continue", action: onClose).keyboardShortcut(.defaultAction)
+        }
+        .padding(24)
+        .frame(width: 420)
     }
 }
