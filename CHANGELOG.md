@@ -2,6 +2,12 @@
 
 All notable changes to Tamarind are documented in this file.
 
+## [1.3.1] - 2026-12-16
+
+### Fixed
+- Rendered GitHub Release markdown (`###` headings, bullets, `**bold**`, and inline `code`) in **Changelog**, **Tamarind Updates**, and **What's New** windows.
+- Triggered **Deploy Landing Page** only on `stable` so `main` merges no longer fail environment-protection checks.
+
 ## [1.3.0] - 2026-12-16
 
 ### Added
