@@ -57,6 +57,7 @@ final class ClipboardModel: LauncherModel {
     @Published var confirmation: PendingConfirmation?
     @Published var isDeleteChooserOpen = false
     @Published var deleteChoice = 0
+    @Published var scrollToTopToken = 0
 
     static let deleteWindows: [(label: String, minutes: Int?)] = [
         ("Last 5 Minutes", 5), ("Last 15 Minutes", 15), ("Last 30 Minutes", 30),
@@ -135,9 +136,9 @@ final class ClipboardModel: LauncherModel {
 
     func paste(_ item: ClipItem, plain: Bool) {
         Paster.write(store.pasteboardItems(for: item, plainText: plain))
-        store.markUsed(item.id)
         close()
         Paster.sendPaste()
+        store.markUsed(item.id)
     }
 
     func copy(_ item: ClipItem) {
@@ -295,7 +296,14 @@ final class ClipboardModel: LauncherModel {
         actions += [
             PanelAction(title: "Rename Entry", icon: "pencil", shortcut: .cmdE, section: 1, run: startRename),
             PanelAction(title: item.isPinned ? "Unpin Entry" : "Pin Entry", icon: item.isPinned ? "pin.slash" : "pin",
-                        shortcut: .cmdPeriod, section: 1) { [weak self] in withAnimation(Theme.Motion.pin) { self?.store.togglePin(item.id); self?.refresh() } },
+                        shortcut: .cmdPeriod, section: 1) { [weak self] in
+                let shouldScrollTop = !item.isPinned
+                withAnimation(Theme.Motion.pin) {
+                    self?.store.togglePin(item.id)
+                    self?.refresh()
+                    if shouldScrollTop { self?.scrollToTopToken += 1 }
+                }
+            },
             PanelAction(title: "Change Type Filter", icon: "line.3.horizontal.decrease", shortcut: .cmdP, section: 1, run: cycleFilter),
             PanelAction(title: "Delete Entry", icon: "trash", shortcut: .cmdX, isDestructive: true, section: 2, run: deleteSelected),
             PanelAction(title: "Delete Entries…", icon: "clock.arrow.circlepath", shortcut: .shiftCmdX, isDestructive: true, section: 2, run: openDeleteChooser),
