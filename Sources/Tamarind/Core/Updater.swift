@@ -347,11 +347,7 @@ private struct UpdateWindowView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("What's New").font(.system(size: 12, weight: .semibold))
                         ScrollView {
-                            Text(notes)
-                                .font(.system(size: 12))
-                                .foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .fixedSize(horizontal: false, vertical: true)
+                            MarkdownNotesView(text: notes, fontSize: 12)
                         }
                         .frame(maxHeight: 130)
                     }
@@ -414,12 +410,7 @@ private struct WhatsNewView: View {
             Text("Updated to Tamarind \(version)").font(.headline)
             if !notes.isEmpty {
                 ScrollView {
-                    Text(notes)
-                        .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
+                    MarkdownNotesView(text: notes, fontSize: 13)
                 }
                 .frame(maxHeight: 200)
                 .padding(12)
