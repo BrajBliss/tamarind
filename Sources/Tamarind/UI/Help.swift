@@ -423,11 +423,7 @@ struct ChangelogView: View {
                                         .font(.system(size: 13))
                                         .foregroundStyle(.secondary)
                                 } else {
-                                    Text(notes)
-                                        .font(.system(size: 13))
-                                        .foregroundStyle(.secondary)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                        .textSelection(.enabled)
+                                    MarkdownNotesView(text: notes, fontSize: 13)
                                 }
                             }
                             if release.id != loader.releases.last?.id {
@@ -447,5 +443,67 @@ struct ChangelogView: View {
     private func formattedDate(_ iso: String?) -> String? {
         guard let iso, iso.count >= 10 else { return nil }
         return String(iso.prefix(10))
+    }
+}
+
+/// Renders GitHub Release markdown notes (`###` headings, `-`/`*` bullets, and inline `**bold**`/`code`).
+struct MarkdownNotesView: View {
+    let text: String
+    var fontSize: CGFloat = 13
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                if let heading = headingText(line) {
+                    Text(inlineMarkdown(heading))
+                        .font(.system(size: max(11, fontSize - 1), weight: .semibold))
+                        .foregroundStyle(Theme.Palette.accent)
+                        .padding(.top, 4)
+                } else if let bullet = bulletText(line) {
+                    HStack(alignment: .top, spacing: 6) {
+                        Text("•")
+                            .font(.system(size: fontSize))
+                            .foregroundStyle(.secondary)
+                        Text(inlineMarkdown(bullet))
+                            .font(.system(size: fontSize))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                } else {
+                    Text(inlineMarkdown(line))
+                        .font(.system(size: fontSize))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .textSelection(.enabled)
+    }
+
+    private var lines: [String] {
+        text
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .components(separatedBy: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
+    private func headingText(_ line: String) -> String? {
+        guard line.hasPrefix("#") else { return nil }
+        let stripped = line.drop(while: { $0 == "#" }).trimmingCharacters(in: .whitespaces)
+        return stripped.isEmpty ? nil : stripped
+    }
+
+    private func bulletText(_ line: String) -> String? {
+        if line.hasPrefix("- ") || line.hasPrefix("* ") {
+            return String(line.dropFirst(2)).trimmingCharacters(in: .whitespaces)
+        }
+        return nil
+    }
+
+    private func inlineMarkdown(_ raw: String) -> AttributedString {
+        (try? AttributedString(markdown: raw, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+            ?? AttributedString(raw)
     }
 }
