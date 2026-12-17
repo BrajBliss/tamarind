@@ -32,7 +32,10 @@ struct SearchField: NSViewRepresentable {
     }
 
     func updateNSView(_ field: NSTextField, context: Context) {
-        if field.stringValue != text { field.stringValue = text }
+        context.coordinator.text = $text
+        if field.stringValue != text && (field.currentEditor() == nil || text.isEmpty) {
+            field.stringValue = text
+        }
         field.placeholderString = placeholder
         if context.coordinator.lastFocusToken != focusToken {
             context.coordinator.lastFocusToken = focusToken

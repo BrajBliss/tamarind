@@ -2,6 +2,13 @@
 
 All notable changes to Tamarind are documented in this file.
 
+## [1.3.2] - 2026-12-17
+
+### Fixed
+- Gave **What's New** scroll views in `Tamarind Updates` and post-update windows a minimum height so release notes are always visible instead of collapsing.
+- Styled inline code spans (`monospaced` + subtle tint) in `MarkdownNotesView` and normalized empty `"_None_"` release notes in `ChangelogView`.
+- Added `pin.fill` badge on pinned Emoji cells, scrolled Emoji grid to top on search/clear, and prevented `SearchField.updateNSView` from overwriting active typing.
+
 ## [1.3.1] - 2026-12-16
 
 ### Fixed

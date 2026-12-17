@@ -121,6 +121,9 @@ private struct EmojiGrid: View {
                 .padding(.horizontal, 14)
                 .padding(.bottom, 14)
             }
+            .onChange(of: model.query) { _, _ in
+                proxy.scrollTo("top", anchor: .top)
+            }
             .onChange(of: model.selection) { _, position in
                 let firstSection = model.sections.firstIndex { !$0.emojis.isEmpty } ?? 0
                 if position.section == firstSection && position.index < EmojiModel.columns {
@@ -155,6 +158,7 @@ private struct EmojiRow: View {
                         text: emoji.toned(Preferences.shared.skinTone),
                         hue: emoji.isSymbol ? nil : EmojiHue.color(for: emoji.e),
                         isSymbol: emoji.isSymbol,
+                        isPinned: model.store.isPinned(emoji),
                         isSelected: model.selection == position
                     )
                     .onTapGesture(count: 2) { model.selection = position; model.primary() }
@@ -171,6 +175,7 @@ private struct EmojiCell: View {
     var text: String
     var hue: Color?
     var isSymbol: Bool
+    var isPinned: Bool
     var isSelected: Bool
     @StateObject private var isHovered = Box(false)
 
@@ -192,6 +197,14 @@ private struct EmojiCell: View {
                 }
             }
             .background(shape.fill(isSelected ? Theme.Palette.selectionStrong : (isHovered.value ? Theme.Palette.selection : Theme.Palette.fillSubtle)))
+            .overlay(alignment: .topTrailing) {
+                if isPinned {
+                    Image(systemName: "pin.fill")
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(4)
+                }
+            }
             .overlay(shape.strokeBorder(isSelected ? (hue ?? Theme.Palette.accent).opacity(0.9) : .clear, lineWidth: 2))
             .contentShape(shape)
             .onHover { isHovered.value = $0 }
