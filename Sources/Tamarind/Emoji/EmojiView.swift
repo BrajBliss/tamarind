@@ -207,6 +207,7 @@ private struct EmojiCell: View {
             }
             .overlay(shape.strokeBorder(isSelected ? (hue ?? Theme.Palette.accent).opacity(0.9) : .clear, lineWidth: 2))
             .contentShape(shape)
+            .focusEffectDisabled()
             .onHover { isHovered.value = $0 }
             .animation(Theme.Motion.select, value: isSelected)
     }
