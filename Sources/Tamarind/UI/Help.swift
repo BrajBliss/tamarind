@@ -418,7 +418,7 @@ struct ChangelogView: View {
                                 }
 
                                 let notes = (release.body ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                                if notes.isEmpty {
+                                if notes.isEmpty || notes == "_None_" || notes == "None" {
                                     Text("No release notes provided.")
                                         .font(.system(size: 13))
                                         .foregroundStyle(.secondary)
@@ -503,7 +503,16 @@ struct MarkdownNotesView: View {
     }
 
     private func inlineMarkdown(_ raw: String) -> AttributedString {
-        (try? AttributedString(markdown: raw, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
-            ?? AttributedString(raw)
+        guard var attributed = try? AttributedString(markdown: raw, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) else {
+            return AttributedString(raw)
+        }
+        for run in attributed.runs {
+            if run.inlinePresentationIntent?.contains(.code) == true {
+                attributed[run.range].font = .system(size: max(11, fontSize - 0.5), design: .monospaced)
+                attributed[run.range].foregroundColor = .primary
+                attributed[run.range].backgroundColor = Color.primary.opacity(0.08)
+            }
+        }
+        return attributed
     }
 }
