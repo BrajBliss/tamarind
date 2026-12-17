@@ -349,7 +349,7 @@ private struct UpdateWindowView: View {
                         ScrollView {
                             MarkdownNotesView(text: notes, fontSize: 12)
                         }
-                        .frame(maxHeight: 130)
+                        .frame(minHeight: 100, maxHeight: 160)
                     }
                     .padding(10)
                     .background(RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous).fill(Theme.Palette.fillSubtle))
@@ -412,7 +412,7 @@ private struct WhatsNewView: View {
                 ScrollView {
                     MarkdownNotesView(text: notes, fontSize: 13)
                 }
-                .frame(maxHeight: 200)
+                .frame(minHeight: 120, maxHeight: 220)
                 .padding(12)
                 .background(RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous).fill(Theme.Palette.fillSubtle))
                 .overlay(RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous).stroke(Theme.Palette.hairline, lineWidth: 1))

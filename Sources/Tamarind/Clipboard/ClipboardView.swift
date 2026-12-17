@@ -169,13 +169,13 @@ private struct ClipRow: View {
             Spacer(minLength: 4)
             if item.isPinned {
                 Image(systemName: "pin.fill").font(.system(size: 10)).foregroundStyle(.secondary)
-                    .transition(.scale.combined(with: .opacity))
             }
         }
         .padding(.horizontal, 10)
         .frame(height: Theme.Size.row)
         .background(RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous).fill(isSelected ? Theme.Palette.selection : .clear))
         .contentShape(Rectangle())
+        .focusEffectDisabled()
     }
 }
 
