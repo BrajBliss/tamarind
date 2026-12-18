@@ -19,8 +19,6 @@ struct SettingsView: View {
 
 private struct GeneralSettings: View {
     @ObservedObject var prefs = Preferences.shared
-    @StateObject private var trusted = Box(Paster.isTrusted)
-    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         Form {
@@ -34,22 +32,13 @@ private struct GeneralSettings: View {
                         .font(.caption).foregroundStyle(.red)
                 }
             }
-            Section("Pasting") {
-                LabeledContent {
-                    if trusted.value {
-                        Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                    } else {
-                        Button("Allow…") {
-                            Paster.requestAccess()
-                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
-                        }
-                    }
-                } label: { HelpLabel("Accessibility", .accessibility) }
-                Text("Needed to paste straight into the app you were using. Without it, entries are still copied.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
             Section {
                 Toggle(isOn: Binding(get: { prefs.launchAtLogin }, set: { prefs.launchAtLogin = $0 })) { HelpLabel("Launch at Login", .launchAtLogin) }
+            }
+            Section("Appearance") {
+                Picker("Interface Size", selection: $prefs.appScale) {
+                    ForEach(AppScale.allCases) { Text($0.title).tag($0) }
+                }
             }
             Section("Updates") {
                 Toggle(isOn: $prefs.checkForUpdatesAutomatically) { HelpLabel("Automatically Check for Updates", .autoUpdates) }
@@ -62,7 +51,6 @@ private struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
-        .onReceive(timer) { _ in trusted.value = Paster.isTrusted }
     }
 }
 

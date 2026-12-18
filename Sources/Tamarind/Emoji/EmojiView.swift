@@ -9,7 +9,7 @@ struct EmojiView: View {
             placeholder: "Search Emoji & Symbols…",
             footerTitle: model.selectedEmoji.map { $0.n.capitalizedFirst } ?? "Search Emoji & Symbols",
             footerIcon: "face.smiling",
-            primaryTitle: model.selectedEmoji == nil ? nil : (Preferences.shared.emojiPrimaryAction == .paste ? "Paste to \(model.targetAppName ?? "Active App")" : "Copy to Clipboard"),
+            primaryTitle: model.selectedEmoji == nil ? nil : "Copy to Clipboard",
             onPrimary: model.primary,
             accessory: {
                 Picker("", selection: $model.category) {

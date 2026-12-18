@@ -137,18 +137,14 @@ final class EmojiModel: LauncherModel {
 
     func primary() {
         guard let emoji = selectedEmoji else { return }
-        if prefs.emojiPrimaryAction == .paste {
-            paste(output(emoji), emoji)
-        } else {
-            copy(output(emoji), emoji)
-        }
+        copy(output(emoji), emoji)
     }
 
     func paste(_ text: String, _ emoji: Emoji, keepOpen: Bool = false) {
         Paster.writeString(text)
         close()
-        Paster.sendPaste()
         store.recordUse(emoji)
+        HUD.show("Copied to Clipboard")
         if keepOpen {
             keepStateOnNextShow = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in self?.reopen() }
@@ -186,16 +182,12 @@ final class EmojiModel: LauncherModel {
     override func allActions() -> [PanelAction] {
         guard let emoji = selectedEmoji else { return [] }
         let text = output(emoji)
-        let pasteTitle = "Paste to \(targetAppName ?? "Active App")"
-        let pasteFirst = prefs.emojiPrimaryAction == .paste
-        let pasteAction = PanelAction(title: pasteTitle, icon: "doc.on.clipboard", shortcut: pasteFirst ? .enter : .cmdEnter) { [weak self] in
-            self?.paste(text, emoji)
-        }
-        let copyAction = PanelAction(title: "Copy to Clipboard", icon: "doc.on.doc", shortcut: pasteFirst ? .cmdEnter : .enter) { [weak self] in
+        let copyAction = PanelAction(title: "Copy to Clipboard", icon: "doc.on.doc", shortcut: .enter) { [weak self] in
             self?.copy(text, emoji)
         }
-        var actions = (pasteFirst ? [pasteAction, copyAction] : [copyAction, pasteAction]) + [
-            PanelAction(title: "Paste and Keep Window Open", icon: "macwindow.on.rectangle", shortcut: .shiftCmdEnter) { [weak self] in
+        var actions = [
+            copyAction,
+            PanelAction(title: "Copy and Keep Window Open", icon: "macwindow.on.rectangle", shortcut: .shiftCmdEnter) { [weak self] in
                 self?.paste(text, emoji, keepOpen: true)
             },
         ]

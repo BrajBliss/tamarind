@@ -125,25 +125,15 @@ final class ClipboardModel: LauncherModel {
 
     // MARK: Actions
 
-    var primaryTitle: String {
-        if prefs.primaryAction == .copy { return "Copy to Clipboard" }
-        return "Paste to \(targetAppName ?? "Active App")"
-    }
+    var primaryTitle: String { "Copy to Clipboard" }
 
     func primary() {
         guard let item = selectedItem else { return }
-        prefs.primaryAction == .paste ? paste(item, plain: prefs.preferPlainText) : copy(item)
+        copy(item)
     }
 
-    func paste(_ item: ClipItem, plain: Bool) {
-        Paster.write(store.pasteboardItems(for: item, plainText: plain))
-        close()
-        Paster.sendPaste()
-        store.markUsed(item.id)
-    }
-
-    func copy(_ item: ClipItem) {
-        Paster.write(store.pasteboardItems(for: item, plainText: prefs.preferPlainText))
+    func copy(_ item: ClipItem, plain: Bool? = nil) {
+        Paster.write(store.pasteboardItems(for: item, plainText: plain ?? prefs.preferPlainText))
         store.markUsed(item.id)
         close()
         HUD.show("Copied to Clipboard")
@@ -253,20 +243,12 @@ final class ClipboardModel: LauncherModel {
         guard let item = selectedItem else {
             return [PanelAction(title: "Change Type Filter", icon: "line.3.horizontal.decrease", shortcut: .cmdP, run: cycleFilter)]
         }
-        let pasteTitle = "Paste to \(targetAppName ?? "Active App")"
-        var actions: [PanelAction] = []
-        let pasteAction = PanelAction(title: pasteTitle, icon: "doc.on.clipboard", shortcut: nil) { [weak self] in
-            self?.paste(item, plain: self?.prefs.preferPlainText ?? false)
-        }
-        let copyAction = PanelAction(title: "Copy to Clipboard", icon: "doc.on.doc", shortcut: nil) { [weak self] in self?.copy(item) }
-        if prefs.primaryAction == .paste {
-            actions += [with(pasteAction, .enter), with(copyAction, .cmdEnter)]
-        } else {
-            actions += [with(copyAction, .enter), with(pasteAction, .cmdEnter)]
-        }
+        var actions: [PanelAction] = [
+            PanelAction(title: "Copy to Clipboard", icon: "doc.on.doc", shortcut: .enter) { [weak self] in self?.copy(item) }
+        ]
         if item.kind != .image && item.kind != .file && (item.hasRTF || item.hasHTML || !prefs.preferPlainText) {
-            actions.append(PanelAction(title: "Paste as Plain Text", icon: "textformat", shortcut: .shiftCmdV) { [weak self] in
-                self?.paste(item, plain: true)
+            actions.append(PanelAction(title: "Copy as Plain Text", icon: "textformat", shortcut: .shiftCmdV) { [weak self] in
+                self?.copy(item, plain: true)
             })
         }
         if item.kind == .link, let text = item.text, let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)) {
@@ -360,15 +342,24 @@ final class ClipboardModel: LauncherModel {
         let items = flatItems
         guard !items.isEmpty else { return false }
         let index = items.firstIndex { $0.id == selectedID } ?? 0
+        let nextItem: ClipItem
         switch Int(event.keyCode) {
         case kVK_UpArrow:
-            selectedID = items[max(index - 1, 0)].id
-            return true
+            nextItem = items[max(index - 1, 0)]
         case kVK_DownArrow:
-            selectedID = items[min(index + 1, items.count - 1)].id
-            return true
+            nextItem = items[min(index + 1, items.count - 1)]
         default:
             return false
+        }
+        selectedID = nextItem.id
+        syncQuickLookIfVisible(for: nextItem)
+        return true
+    }
+
+    func syncQuickLookIfVisible(for item: ClipItem) {
+        guard QLPreviewPanel.sharedPreviewPanelExists(), let ql = QLPreviewPanel.shared(), ql.isVisible else { return }
+        if item.kind == .image || item.kind == .file {
+            quickLook(item)
         }
     }
 
@@ -380,16 +371,18 @@ final class ClipboardModel: LauncherModel {
             urls = item.filePaths.map { URL(fileURLWithPath: $0) }.filter { FileManager.default.fileExists(atPath: $0.path) }
         }
         guard !urls.isEmpty else { return }
-        QuickLookCoordinator.shared.preview(urls: urls)
+        QuickLookCoordinator.shared.preview(urls: urls, model: self)
     }
 }
 
 private final class QuickLookCoordinator: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegate {
     static let shared = QuickLookCoordinator()
     private var urls: [URL] = []
+    private weak var activeModel: ClipboardModel?
 
-    func preview(urls: [URL]) {
+    func preview(urls: [URL], model: ClipboardModel) {
         self.urls = urls
+        self.activeModel = model
         guard let panel = QLPreviewPanel.shared() else { return }
         if panel.isVisible {
             panel.reloadData()
@@ -404,4 +397,17 @@ private final class QuickLookCoordinator: NSObject, QLPreviewPanelDataSource, QL
 
     func numberOfPreviewItems(in panel: QLPreviewPanel!) -> Int { urls.count }
     func previewPanel(_ panel: QLPreviewPanel!, previewItemAt index: Int) -> (any QLPreviewItem)! { urls[index] as NSURL }
+
+    func previewPanel(_ panel: QLPreviewPanel!, handle event: NSEvent!) -> Bool {
+        guard event.type == .keyDown else { return false }
+        let code = Int(event.keyCode)
+        if code == kVK_UpArrow || code == kVK_DownArrow {
+            return activeModel?.handleNavigation(event) ?? false
+        }
+        if code == kVK_Escape || Shortcut.cmdY.matches(event) {
+            panel.orderOut(nil)
+            return true
+        }
+        return false
+    }
 }

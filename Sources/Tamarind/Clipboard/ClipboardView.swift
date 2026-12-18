@@ -135,7 +135,10 @@ private struct ClipList: View {
                             ClipRow(item: item, store: model.store, isSelected: item.id == model.selectedID)
                                 .id(item.id)
                                 .onTapGesture(count: 2) { model.selectedID = item.id; model.primary() }
-                                .simultaneousGesture(TapGesture().onEnded { model.selectedID = item.id })
+                                .simultaneousGesture(TapGesture().onEnded {
+                                    model.selectedID = item.id
+                                    model.syncQuickLookIfVisible(for: item)
+                                })
                         }
                     }
                 }

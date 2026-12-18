@@ -4,11 +4,9 @@ import SwiftUI
 extension View {
     func surface(cornerRadius: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        // A mostly opaque layer over the glass keeps text crisp; the glass still shows at the edges and through the tint.
         return clipShape(shape)
-            .background(Theme.Palette.glassBase, in: shape)
+            .glassEffect(.regular.tint(Theme.Palette.glassTint), in: shape)
             .overlay(shape.strokeBorder(Theme.Palette.hairline, lineWidth: 1))
-            .glassEffect(.clear, in: shape)
     }
 }
 
@@ -23,7 +21,7 @@ struct SearchField: NSViewRepresentable {
         field.isBordered = false
         field.drawsBackground = false
         field.focusRingType = .none
-        field.font = .systemFont(ofSize: 17)
+        field.font = .systemFont(ofSize: round(17 * Preferences.shared.appScale.factor))
         field.placeholderString = placeholder
         field.delegate = context.coordinator
         field.cell?.usesSingleLineMode = true
@@ -33,6 +31,7 @@ struct SearchField: NSViewRepresentable {
 
     func updateNSView(_ field: NSTextField, context: Context) {
         context.coordinator.text = $text
+        field.font = .systemFont(ofSize: round(17 * Preferences.shared.appScale.factor))
         if field.stringValue != text && (field.currentEditor() == nil || text.isEmpty) {
             field.stringValue = text
         }
@@ -207,6 +206,7 @@ struct ActionPanelView: View {
 /// The whole launcher frame: blurred rounded window, search bar, content, footer, ⌘K overlay.
 struct LauncherFrame<Accessory: View, Content: View>: View {
     @ObservedObject var model: LauncherModel
+    @ObservedObject private var prefs = Preferences.shared
     var placeholder: String
     var footerTitle: String
     var footerIcon: String
