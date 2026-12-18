@@ -4,11 +4,11 @@ import SwiftUI
 enum HelpTopic: String, CaseIterable, Identifiable {
     case whatIsTamarind, clipboardHotKey, emojiHotKey, actions
     case recording, retention, textRecognition, recognitionMode, universalClipboard, linkPreviews
-    case primaryAction, plainText, updateHistory
+    case plainText, updateHistory
     case pasteSequentially, resetSequence, sequenceTimeout, sequenceNewLine
     case disabledApps, pins, rename, deleteEntries
-    case skinTone, emojiPrimaryAction, emojiPins, frequentlyUsed, customKeywords, pasteKeepOpen
-    case accessibility, launchAtLogin, network, storage, sendFeedback, autoUpdates
+    case skinTone, emojiPins, frequentlyUsed, customKeywords, pasteKeepOpen
+    case launchAtLogin, network, storage, sendFeedback, autoUpdates
 
     var id: String { rawValue }
 
@@ -16,10 +16,10 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         switch self {
         case .whatIsTamarind, .clipboardHotKey, .emojiHotKey, .actions: return "Basics"
         case .recording, .retention, .textRecognition, .recognitionMode, .universalClipboard, .linkPreviews,
-             .primaryAction, .plainText, .updateHistory, .disabledApps, .pins, .rename, .deleteEntries: return "Clipboard History"
+             .plainText, .updateHistory, .disabledApps, .pins, .rename, .deleteEntries: return "Clipboard History"
         case .pasteSequentially, .resetSequence, .sequenceTimeout, .sequenceNewLine: return "Paste Sequentially"
-        case .skinTone, .emojiPrimaryAction, .emojiPins, .frequentlyUsed, .customKeywords, .pasteKeepOpen: return "Emoji & Symbols"
-        case .accessibility, .launchAtLogin, .network, .storage, .sendFeedback, .autoUpdates: return "Permissions & Privacy"
+        case .skinTone, .emojiPins, .frequentlyUsed, .customKeywords, .pasteKeepOpen: return "Emoji & Symbols"
+        case .launchAtLogin, .network, .storage, .sendFeedback, .autoUpdates: return "Permissions & Privacy"
         }
     }
 
@@ -35,8 +35,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .recognitionMode: return "Fast or Accurate recognition?"
         case .universalClipboard: return "What are Universal Clipboard items?"
         case .linkPreviews: return "How are Link Previews generated?"
-        case .primaryAction: return "What does the Primary Action change?"
-        case .plainText: return "What does “Prefer Pasting as Plain Text” do?"
+        case .plainText: return "What does “Prefer Copying as Plain Text” do?"
         case .updateHistory: return "What does “Update History After Action” do?"
         case .disabledApps: return "What are Disabled Applications?"
         case .pins: return "How do pinned entries work?"
@@ -47,12 +46,10 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .sequenceTimeout: return "What is the Sequence Timeout?"
         case .sequenceNewLine: return "Why add a new line after pasting?"
         case .skinTone: return "How do skin tones work?"
-        case .emojiPrimaryAction: return "What does Emoji Primary Action change?"
         case .emojiPins: return "Can I pin emoji?"
         case .frequentlyUsed: return "What is Frequently Used?"
         case .customKeywords: return "What are custom keywords?"
         case .pasteKeepOpen: return "Can I paste several emoji in a row?"
-        case .accessibility: return "Why does Tamarind need Accessibility access?"
         case .launchAtLogin: return "What does Launch at Login do?"
         case .network: return "Does Tamarind use the internet?"
         case .storage: return "Where is my data stored?"
@@ -83,10 +80,8 @@ enum HelpTopic: String, CaseIterable, Identifiable {
             return "Things you copy on your iPhone or iPad that show up on this Mac. When this is off, they're skipped, so the history only holds what you copied here."
         case .linkPreviews:
             return "Off by default. When turned on, Tamarind uses Apple's LinkPresentation on your Mac to fetch only the page title and icon for http/https links you preview. Nothing else from your clipboard ever uses the internet, and previews are cached only in memory."
-        case .primaryAction:
-            return "Chooses what ↵ does in Clipboard History: paste into the app you were using, or only copy to the clipboard. ⌘↵ does the other one."
         case .plainText:
-            return "Pastes text without its formatting (fonts, colors, links), so it matches wherever you paste it. ⇧⌘V always pastes plain text."
+            return "Copies text without its formatting (fonts, colors, links), so it matches wherever you paste it. ⇧⌘V always copies plain text."
         case .updateHistory:
             return "When you paste or copy an older entry, it moves back to the top of the list, so the things you reuse stay close."
         case .disabledApps:
@@ -106,9 +101,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .sequenceNewLine:
             return "Adds a line break after each pasted text, so entries land on separate lines when you paste several in a row."
         case .skinTone:
-            return "Choose a default skin tone in Settings → Emoji and every emoji that supports it uses that tone. ⌥⌘V picks a different tone for a single paste."
-        case .emojiPrimaryAction:
-            return "Chooses what ↵ does in Emoji & Symbols: paste into the app you were using, or only copy to the clipboard. ⌘↵ does the other one."
+            return "Choose a default skin tone in Settings → Emoji and every emoji that supports it uses that tone. ⌥⌘V picks a different tone for a single copy."
         case .emojiPins:
             return "Yes. Press ⌘. on an emoji to pin it. Pinned emoji show first. ⌥⌘↑ and ⌥⌘↓ change their order."
         case .frequentlyUsed:
@@ -116,9 +109,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .customKeywords:
             return "Your own search words for an emoji. Press ⌘E, type “ship, done”, and from then on searching “ship” finds it."
         case .pasteKeepOpen:
-            return "Yes. ⇧⌘↵ pastes the emoji and opens the picker again right away."
-        case .accessibility:
-            return "macOS only lets an app paste into another app (by pressing ⌘V for you) with Accessibility access. Without it, Tamarind still copies, and you press ⌘V yourself."
+            return "Yes. ⇧⌘↵ copies the emoji and opens the picker again right away."
         case .launchAtLogin:
             return "Starts Tamarind automatically when you log in, so the hotkeys always work."
         case .network:
