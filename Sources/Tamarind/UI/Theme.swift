@@ -8,16 +8,21 @@ enum Theme {
         static let accentDeep = Color(red: 0xA4 / 255, green: 0x47 / 255, blue: 0x1F / 255)
         static let pod = Color(red: 0x6B / 255, green: 0x34 / 255, blue: 0x17 / 255)
 
-        static let selection = Color.primary.opacity(0.10)
-        static let selectionStrong = Color.primary.opacity(0.14)
-        static let fillSubtle = Color.primary.opacity(0.04)
-        static let fillMuted = Color.primary.opacity(0.06)
-        static let keyCap = Color.primary.opacity(0.08)
-        static let hairline = Color.primary.opacity(0.08)
-        static let border = Color.primary.opacity(0.15)
-        static let footer = Color.primary.opacity(0.03)
-        static let scrim = Color.black.opacity(0.25)
-        static let glassBase = Color(nsColor: .windowBackgroundColor).opacity(0.78)
+        static let selection = Color.primary.opacity(0.13)
+        static let selectionStrong = Color.primary.opacity(0.18)
+        static let fillSubtle = Color.primary.opacity(0.05)
+        static let fillMuted = Color.primary.opacity(0.08)
+        static let keyCap = Color.primary.opacity(0.09)
+        static let hairline = Color.primary.opacity(0.11)
+        static let border = Color.primary.opacity(0.18)
+        static let footer = Color.primary.opacity(0.04)
+        static let scrim = Color.black.opacity(0.32)
+        static let glassBase = Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark
+                ? NSColor(srgbRed: 0.085, green: 0.085, blue: 0.095, alpha: 0.94)
+                : NSColor.windowBackgroundColor.withAlphaComponent(0.92)
+        })
         static let destructive = Color.red
 
         /// Emoji tints: soft at rest, stronger when selected.
@@ -27,16 +32,16 @@ enum Theme {
 
     enum Typography {
         static let search = Font.system(size: 17)
-        static let body = Font.system(size: 13)
-        static let bodyStrong = Font.system(size: 13, weight: .semibold)
-        static let caption = Font.system(size: 12)
-        static let captionStrong = Font.system(size: 12, weight: .medium)
-        static let footnote = Font.system(size: 11)
-        static let sectionHeader = Font.system(size: 11, weight: .semibold)
+        static let body = Font.system(size: 13.5)
+        static let bodyStrong = Font.system(size: 13.5, weight: .semibold)
+        static let caption = Font.system(size: 12.5)
+        static let captionStrong = Font.system(size: 12.5, weight: .medium)
+        static let footnote = Font.system(size: 11.5)
+        static let sectionHeader = Font.system(size: 11.5, weight: .semibold)
         static let keyCap = Font.system(size: 11, weight: .medium)
         static let emptyTitle = Font.system(size: 15, weight: .semibold)
-        static let emptyMessage = Font.system(size: 12.5)
-        static let mono = Font.system(size: 13, design: .monospaced)
+        static let emptyMessage = Font.system(size: 13)
+        static let mono = Font.system(size: 13.5, design: .monospaced)
         static let emoji = Font.system(size: 38)
         static let symbol = Font.system(size: 30)
     }
