@@ -295,6 +295,11 @@ final class ClipboardStore: ObservableObject {
         NSImage(contentsOf: blobURL(item, "png"))
     }
 
+    func imageURL(for item: ClipItem) -> URL? {
+        let url = blobURL(item, "png")
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
     // MARK: Persistence
 
     static func expiredIDs(in items: [ClipItem], retentionInterval: TimeInterval, now: Date = Date()) -> Set<UUID> {

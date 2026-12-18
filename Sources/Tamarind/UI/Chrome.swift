@@ -8,7 +8,7 @@ extension View {
         return clipShape(shape)
             .background(Theme.Palette.glassBase, in: shape)
             .overlay(shape.strokeBorder(Theme.Palette.hairline, lineWidth: 1))
-            .glassEffect(.regular, in: shape)
+            .glassEffect(.clear, in: shape)
     }
 }
 

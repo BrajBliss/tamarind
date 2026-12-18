@@ -2,6 +2,14 @@
 
 All notable changes to Tamarind are documented in this file.
 
+## [1.4.0] - 2026-12-18
+
+### Added
+- **Quick Look (`⌘Y`)** in Clipboard History (and **Actions → Quick Look**) to preview copied images and files in macOS's native Quick Look sheet without opening another app.
+
+### Changed
+- Deepened Dark Mode panel background to a darker, higher-contrast Raycast-style obsidian (`#161618` with clear glass) and bumped body/caption/metadata typography sizes for sharper readability.
+
 ## [1.3.3] - 2026-12-18
 
 ### Fixed

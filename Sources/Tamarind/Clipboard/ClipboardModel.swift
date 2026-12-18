@@ -1,6 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 import Combine
+import Quartz
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -282,6 +283,9 @@ final class ClipboardModel: LauncherModel {
             })
         }
         if item.kind == .image || item.kind == .file {
+            actions.append(PanelAction(title: "Quick Look", icon: "eye", shortcut: .cmdY) { [weak self] in
+                self?.quickLook(item)
+            })
             actions.append(PanelAction(title: "Save as File…", icon: "square.and.arrow.down", shortcut: .cmdS) { [weak self] in
                 self?.saveAsFile(item)
             })
@@ -367,4 +371,37 @@ final class ClipboardModel: LauncherModel {
             return false
         }
     }
+
+    func quickLook(_ item: ClipItem) {
+        let urls: [URL]
+        if item.kind == .image {
+            urls = store.imageURL(for: item).map { [$0] } ?? []
+        } else {
+            urls = item.filePaths.map { URL(fileURLWithPath: $0) }.filter { FileManager.default.fileExists(atPath: $0.path) }
+        }
+        guard !urls.isEmpty else { return }
+        QuickLookCoordinator.shared.preview(urls: urls)
+    }
+}
+
+private final class QuickLookCoordinator: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegate {
+    static let shared = QuickLookCoordinator()
+    private var urls: [URL] = []
+
+    func preview(urls: [URL]) {
+        self.urls = urls
+        guard let panel = QLPreviewPanel.shared() else { return }
+        if panel.isVisible {
+            panel.reloadData()
+        } else {
+            panel.dataSource = self
+            panel.delegate = self
+            NSApp.activate(ignoringOtherApps: true)
+            panel.makeKeyAndOrderFront(nil)
+            panel.reloadData()
+        }
+    }
+
+    func numberOfPreviewItems(in panel: QLPreviewPanel!) -> Int { urls.count }
+    func previewPanel(_ panel: QLPreviewPanel!, previewItemAt index: Int) -> (any QLPreviewItem)! { urls[index] as NSURL }
 }
