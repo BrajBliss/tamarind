@@ -36,14 +36,16 @@ final class FloatingPanel: NSPanel {
 
 final class PanelController: NSObject, NSWindowDelegate {
     let panel: FloatingPanel
+    private let baseSize: NSSize
     private weak var handler: PanelKeyHandler?
     private var keyMonitor: Any?
 
     init<Content: View>(size: NSSize, handler: PanelKeyHandler, @ViewBuilder content: () -> Content) {
+        baseSize = size
         panel = FloatingPanel(size: size)
         self.handler = handler
         super.init()
-        let hosting = NSHostingView(rootView: content().frame(width: size.width, height: size.height))
+        let hosting = NSHostingView(rootView: content().frame(maxWidth: .infinity, maxHeight: .infinity))
         hosting.frame = NSRect(origin: .zero, size: size)
         panel.contentView = hosting
         panel.delegate = self
@@ -56,6 +58,11 @@ final class PanelController: NSObject, NSWindowDelegate {
     }
 
     func show() {
+        let scale = Preferences.shared.appScale.factor
+        let targetSize = NSSize(width: round(baseSize.width * scale), height: round(baseSize.height * scale))
+        if panel.frame.size != targetSize {
+            panel.setContentSize(targetSize)
+        }
         let target = NSWorkspace.shared.frontmostApplication
         handler?.panelWillShow(targetApp: target?.bundleIdentifier == Bundle.main.bundleIdentifier ? nil : target)
         position()

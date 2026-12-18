@@ -70,6 +70,29 @@ enum UpdateChannel: String, CaseIterable, Identifiable, Codable {
     }
 }
 
+enum AppScale: String, CaseIterable, Identifiable, Codable {
+    case compact, normal, large, extraLarge
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .compact: return "Compact (90%)"
+        case .normal: return "Default (100%)"
+        case .large: return "Large (115%)"
+        case .extraLarge: return "Extra Large (130%)"
+        }
+    }
+
+    var factor: CGFloat {
+        switch self {
+        case .compact: return 0.90
+        case .normal: return 1.00
+        case .large: return 1.15
+        case .extraLarge: return 1.30
+        }
+    }
+}
+
 enum SkinTone: Int, CaseIterable, Identifiable, Codable {
     case none = -1, light, mediumLight, medium, mediumDark, dark
 
@@ -119,6 +142,7 @@ final class Preferences: ObservableObject {
     @Published var linkPreviews: Bool { didSet { defaults.set(linkPreviews, forKey: "linkPreviews") } }
     @Published var checkForUpdatesAutomatically: Bool { didSet { defaults.set(checkForUpdatesAutomatically, forKey: "checkForUpdatesAutomatically") } }
     @Published var updateChannel: UpdateChannel { didSet { save(updateChannel, "updateChannel") } }
+    @Published var appScale: AppScale { didSet { save(appScale, "appScale") } }
     @Published var saveUniversalImmediately: Bool { didSet { defaults.set(saveUniversalImmediately, forKey: "saveUniversalImmediately") } }
     @Published var sequenceTimeout: SequenceTimeout { didSet { save(sequenceTimeout, "sequenceTimeout") } }
     @Published var newLineAfterSequentialPaste: Bool { didSet { defaults.set(newLineAfterSequentialPaste, forKey: "newLineAfterSequentialPaste") } }
@@ -143,6 +167,7 @@ final class Preferences: ObservableObject {
         linkPreviews = defaults.object(forKey: "linkPreviews") as? Bool ?? false
         checkForUpdatesAutomatically = defaults.object(forKey: "checkForUpdatesAutomatically") as? Bool ?? false
         updateChannel = Preferences.load("updateChannel") ?? .stable
+        appScale = Preferences.load("appScale") ?? .normal
         saveUniversalImmediately = defaults.object(forKey: "saveUniversalImmediately") as? Bool ?? false
         sequenceTimeout = Preferences.load("sequenceTimeout") ?? .oneMinute
         newLineAfterSequentialPaste = defaults.object(forKey: "newLineAfterSequentialPaste") as? Bool ?? true

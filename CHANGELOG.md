@@ -2,6 +2,18 @@
 
 All notable changes to Tamarind are documented in this file.
 
+## [1.4.1] - 2026-12-18
+
+### Added
+- **Interface Size** setting in **Settings → General → Appearance** (`Compact 90%`, `Default 100%`, `Large 115%`, `Extra Large 130%`) scaling windows, icons, rows, emoji cells, and typography together.
+
+### Fixed
+- Replaced the opaque blue-tinted backdrop with true macOS **Liquid Glass** (`.glassEffect(.regular.tint(...))`) using a pure neutral black tint (`0.04` white) so depth, refraction, and contrast look crisp with zero blue cast.
+- **Quick Look (`⌘Y`)** now updates live in real time when navigating between images/files with `↑` / `↓` arrow keys or clicking items.
+
+### Changed
+- Removed Accessibility permission and auto-paste (`CGEvent`) completely — pressing `Enter` in Clipboard History or Emoji now copies directly to your clipboard with zero macOS Accessibility prompts after updates.
+
 ## [1.4.0] - 2026-12-18
 
 ### Added
