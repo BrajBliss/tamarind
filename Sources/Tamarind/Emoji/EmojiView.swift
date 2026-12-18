@@ -114,7 +114,7 @@ private struct EmojiGrid: View {
                                 emojis: section.emojis,
                                 rowStart: rowStart
                             )
-                            .id("row-\(section.id)-\(rowStart / EmojiModel.columns)")
+                            .id("row-\(sectionIndex)-\(section.id)-\(rowStart / EmojiModel.columns)")
                         }
                     }
                 }
@@ -129,7 +129,7 @@ private struct EmojiGrid: View {
                 if position.section == firstSection && position.index < EmojiModel.columns {
                     withAnimation(.easeOut(duration: 0.12)) { proxy.scrollTo("top", anchor: .top) }
                 } else if model.sections.indices.contains(position.section) {
-                    let rowID = "row-\(model.sections[position.section].id)-\(position.index / EmojiModel.columns)"
+                    let rowID = "row-\(position.section)-\(model.sections[position.section].id)-\(position.index / EmojiModel.columns)"
                     withAnimation(.easeOut(duration: 0.12)) { proxy.scrollTo(rowID, anchor: .center) }
                 }
             }
