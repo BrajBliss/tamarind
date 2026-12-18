@@ -2,6 +2,11 @@
 
 All notable changes to Tamarind are documented in this file.
 
+## [1.3.3] - 2026-12-18
+
+### Fixed
+- Fixed Emoji search results going stale across keystrokes by keying `EmojiSection` and `EmojiRow` IDs on the actual result slice so `LazyVStack` refreshes immediately on every character.
+
 ## [1.3.2] - 2026-12-17
 
 ### Fixed

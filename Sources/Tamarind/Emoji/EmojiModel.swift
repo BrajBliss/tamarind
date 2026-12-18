@@ -4,7 +4,7 @@ import Combine
 import SwiftUI
 
 struct EmojiSection: Identifiable {
-    var id: String { title }
+    var id: String { "\(title)-\(emojis.count)-\(emojis.prefix(4).map(\.e).joined())" }
     var title: String
     var emojis: [Emoji]
 }
