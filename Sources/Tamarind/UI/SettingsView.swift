@@ -78,10 +78,7 @@ private struct ClipboardSettings: View {
                 Toggle(isOn: $prefs.linkPreviews) { HelpLabel("Link Previews", .linkPreviews) }
             }
             Section("Clipboard History") {
-                Picker(selection: $prefs.primaryAction) {
-                    ForEach(PrimaryAction.allCases) { Text($0.title).tag($0) }
-                } label: { HelpLabel("Primary Action", .primaryAction) }
-                Toggle(isOn: $prefs.preferPlainText) { HelpLabel("Prefer Pasting as Plain Text", .plainText) }
+                Toggle(isOn: $prefs.preferPlainText) { HelpLabel("Prefer Copying as Plain Text", .plainText) }
                 Toggle(isOn: $prefs.moveToTopAfterAction) { HelpLabel("Update History After Action", .updateHistory) }
             }
             Section {
@@ -143,9 +140,6 @@ private struct EmojiSettings: View {
 
     var body: some View {
         Form {
-            Picker(selection: $prefs.emojiPrimaryAction) {
-                ForEach(PrimaryAction.allCases) { Text($0.title).tag($0) }
-            } label: { HelpLabel("Primary Action", .emojiPrimaryAction) }
             Picker(selection: $prefs.skinTone) {
                 ForEach(SkinTone.allCases) { Text("\($0.sample)  \($0.title)").tag($0) }
             } label: { HelpLabel("Default Skin Tone", .skinTone) }

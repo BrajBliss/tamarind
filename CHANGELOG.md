@@ -2,6 +2,11 @@
 
 All notable changes to Tamarind are documented in this file.
 
+## [1.4.2] - 2026-12-18
+
+### Removed
+- Removed the leftover **Primary Action** (`Paste to Active App` / `Copy to Clipboard`) pickers from **Settings → Clipboard History** and **Settings → Emoji**, along with obsolete Accessibility / auto-paste FAQ entries, and updated **Prefer Copying as Plain Text**.
+
 ## [1.4.1] - 2026-12-18
 
 ### Added

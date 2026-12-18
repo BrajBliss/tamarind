@@ -32,12 +32,6 @@ enum HistoryRetention: String, CaseIterable, Identifiable, Codable {
     }
 }
 
-enum PrimaryAction: String, CaseIterable, Identifiable, Codable {
-    case paste, copy
-    var id: String { rawValue }
-    var title: String { self == .paste ? "Paste to Active App" : "Copy to Clipboard" }
-}
-
 enum RecognitionMode: String, CaseIterable, Identifiable, Codable {
     case fast, accurate
     var id: String { rawValue }
@@ -130,13 +124,11 @@ final class Preferences: ObservableObject {
     @Published var clipboardHotKey: KeyCombo { didSet { save(clipboardHotKey, "clipboardHotKey"); onHotKeysChanged?() } }
     @Published var emojiHotKey: KeyCombo { didSet { save(emojiHotKey, "emojiHotKey"); onHotKeysChanged?() } }
     @Published var retention: HistoryRetention { didSet { save(retention, "retention") } }
-    @Published var primaryAction: PrimaryAction { didSet { save(primaryAction, "primaryAction") } }
     @Published var preferPlainText: Bool { didSet { defaults.set(preferPlainText, forKey: "preferPlainText") } }
     @Published var moveToTopAfterAction: Bool { didSet { defaults.set(moveToTopAfterAction, forKey: "moveToTopAfterAction") } }
     @Published var isRecording: Bool { didSet { defaults.set(isRecording, forKey: "isRecording") } }
     @Published var disabledApps: [String] { didSet { defaults.set(disabledApps, forKey: "disabledApps") } }
     @Published var skinTone: SkinTone { didSet { save(skinTone, "skinTone") } }
-    @Published var emojiPrimaryAction: PrimaryAction { didSet { save(emojiPrimaryAction, "emojiPrimaryAction") } }
     @Published var textRecognition: Bool { didSet { defaults.set(textRecognition, forKey: "textRecognition") } }
     @Published var recognitionMode: RecognitionMode { didSet { save(recognitionMode, "recognitionMode") } }
     @Published var linkPreviews: Bool { didSet { defaults.set(linkPreviews, forKey: "linkPreviews") } }
@@ -155,13 +147,11 @@ final class Preferences: ObservableObject {
         clipboardHotKey = Preferences.load("clipboardHotKey") ?? .clipboardDefault
         emojiHotKey = Preferences.load("emojiHotKey") ?? .emojiDefault
         retention = Preferences.load("retention") ?? .threeMonths
-        primaryAction = Preferences.load("primaryAction") ?? .paste
         preferPlainText = defaults.object(forKey: "preferPlainText") as? Bool ?? false
         moveToTopAfterAction = defaults.object(forKey: "moveToTopAfterAction") as? Bool ?? true
         isRecording = defaults.object(forKey: "isRecording") as? Bool ?? true
         disabledApps = defaults.stringArray(forKey: "disabledApps") ?? ["com.apple.Passwords", "com.apple.keychainaccess"]
         skinTone = Preferences.load("skinTone") ?? .none
-        emojiPrimaryAction = Preferences.load("emojiPrimaryAction") ?? .paste
         textRecognition = defaults.object(forKey: "textRecognition") as? Bool ?? true
         recognitionMode = Preferences.load("recognitionMode") ?? .fast
         linkPreviews = defaults.object(forKey: "linkPreviews") as? Bool ?? false
