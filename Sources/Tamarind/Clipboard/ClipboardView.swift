@@ -231,7 +231,7 @@ private struct ClipPreview: View {
                             }
                             Text(row.1).lineLimit(1).truncationMode(.middle)
                         }
-                        .font(.system(size: 12))
+                        .font(Theme.Typography.caption)
                         .padding(.vertical, 6)
                     }
                 }
@@ -259,7 +259,7 @@ private struct ClipPreview: View {
             VStack(spacing: 10) {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: item.filePaths.first ?? "/")).resizable().frame(width: 96, height: 96)
                 Text(item.filePaths.map { ($0 as NSString).lastPathComponent }.joined(separator: ", "))
-                    .font(.system(size: 13)).multilineTextAlignment(.center).padding(.horizontal)
+                    .font(Theme.Typography.body).multilineTextAlignment(.center).padding(.horizontal)
             }
         default:
             ScrollView {
@@ -268,7 +268,7 @@ private struct ClipPreview: View {
                         LinkPreviewCard(loader: linkPreview)
                     }
                     Text(item.text ?? "")
-                        .font(.system(size: 13))
+                        .font(Theme.Typography.body)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

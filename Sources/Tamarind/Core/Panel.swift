@@ -1,4 +1,5 @@
 import AppKit
+import Quartz
 import SwiftUI
 
 /// Something that gets first look at key presses while its panel is open.
@@ -64,11 +65,17 @@ final class PanelController: NSObject, NSWindowDelegate {
 
     func hide() {
         removeMonitor()
+        if QLPreviewPanel.sharedPreviewPanelExists(), let ql = QLPreviewPanel.shared(), ql.isVisible {
+            ql.orderOut(nil)
+        }
         panel.orderOut(nil)
     }
 
     /// Clicking anywhere else closes the panel, like a launcher.
     func windowDidResignKey(_ notification: Notification) {
+        if QLPreviewPanel.sharedPreviewPanelExists(), let ql = QLPreviewPanel.shared(), ql.isVisible {
+            return
+        }
         if panel.attachedSheet == nil { hide() }
     }
 
