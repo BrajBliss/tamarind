@@ -8,20 +8,20 @@ enum Theme {
         static let accentDeep = Color(red: 0xA4 / 255, green: 0x47 / 255, blue: 0x1F / 255)
         static let pod = Color(red: 0x6B / 255, green: 0x34 / 255, blue: 0x17 / 255)
 
-        static let selection = Color.primary.opacity(0.13)
-        static let selectionStrong = Color.primary.opacity(0.18)
+        static let selection = Color.primary.opacity(0.14)
+        static let selectionStrong = Color.primary.opacity(0.20)
         static let fillSubtle = Color.primary.opacity(0.05)
         static let fillMuted = Color.primary.opacity(0.08)
-        static let keyCap = Color.primary.opacity(0.09)
-        static let hairline = Color.primary.opacity(0.11)
+        static let keyCap = Color.primary.opacity(0.10)
+        static let hairline = Color.primary.opacity(0.12)
         static let border = Color.primary.opacity(0.18)
         static let footer = Color.primary.opacity(0.04)
         static let scrim = Color.black.opacity(0.32)
-        static let glassBase = Color(nsColor: NSColor(name: nil) { appearance in
+        static let glassTint = Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             return isDark
-                ? NSColor(srgbRed: 0.085, green: 0.085, blue: 0.095, alpha: 0.94)
-                : NSColor.windowBackgroundColor.withAlphaComponent(0.92)
+                ? NSColor(white: 0.04, alpha: 0.48)
+                : NSColor(white: 1.0, alpha: 0.25)
         })
         static let destructive = Color.red
 
@@ -30,20 +30,23 @@ enum Theme {
         static let tintSelected = 0.30
     }
 
+    private static var scale: CGFloat { Preferences.shared.appScale.factor }
+    private static func s(_ base: CGFloat) -> CGFloat { round(base * scale) }
+
     enum Typography {
-        static let search = Font.system(size: 17)
-        static let body = Font.system(size: 13.5)
-        static let bodyStrong = Font.system(size: 13.5, weight: .semibold)
-        static let caption = Font.system(size: 12.5)
-        static let captionStrong = Font.system(size: 12.5, weight: .medium)
-        static let footnote = Font.system(size: 11.5)
-        static let sectionHeader = Font.system(size: 11.5, weight: .semibold)
-        static let keyCap = Font.system(size: 11, weight: .medium)
-        static let emptyTitle = Font.system(size: 15, weight: .semibold)
-        static let emptyMessage = Font.system(size: 13)
-        static let mono = Font.system(size: 13.5, design: .monospaced)
-        static let emoji = Font.system(size: 38)
-        static let symbol = Font.system(size: 30)
+        static var search: Font { .system(size: s(17)) }
+        static var body: Font { .system(size: s(13.5)) }
+        static var bodyStrong: Font { .system(size: s(13.5), weight: .semibold) }
+        static var caption: Font { .system(size: s(12.5)) }
+        static var captionStrong: Font { .system(size: s(12.5), weight: .medium) }
+        static var footnote: Font { .system(size: s(11.5)) }
+        static var sectionHeader: Font { .system(size: s(11.5), weight: .semibold) }
+        static var keyCap: Font { .system(size: s(11), weight: .medium) }
+        static var emptyTitle: Font { .system(size: s(15), weight: .semibold) }
+        static var emptyMessage: Font { .system(size: s(13)) }
+        static var mono: Font { .system(size: s(13.5), design: .monospaced) }
+        static var emoji: Font { .system(size: s(38)) }
+        static var symbol: Font { .system(size: s(30)) }
     }
 
     enum Spacing {
@@ -71,16 +74,16 @@ enum Theme {
 
     enum Size {
         static let panel = CGSize(width: 750, height: 475)
-        static let searchBar: CGFloat = 56
-        static let footer: CGFloat = 40
-        static let row: CGFloat = 38
-        static let actionRow: CGFloat = 30
-        static let emojiCell: CGFloat = 72
-        static let rowIcon: CGFloat = 20
-        static let keyCap: CGFloat = 18
-        static let listWidth: CGFloat = 300
-        static let actionPanelWidth: CGFloat = 320
-        static let dialogWidth: CGFloat = 380
+        static var searchBar: CGFloat { s(56) }
+        static var footer: CGFloat { s(40) }
+        static var row: CGFloat { s(38) }
+        static var actionRow: CGFloat { s(30) }
+        static var emojiCell: CGFloat { s(72) }
+        static var rowIcon: CGFloat { s(20) }
+        static var keyCap: CGFloat { s(18) }
+        static var listWidth: CGFloat { s(300) }
+        static var actionPanelWidth: CGFloat { s(320) }
+        static var dialogWidth: CGFloat { s(380) }
     }
 
     enum Motion {

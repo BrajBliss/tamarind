@@ -34,7 +34,7 @@ enum PasteSequence {
             pasteboardItems.first?.setString(text + "\n", forType: .string)
         }
         Paster.write(pasteboardItems)
-        Paster.sendPaste()
+        HUD.show("Copied Next in Sequence")
         index += 1
         lastPaste = Date()
     }
