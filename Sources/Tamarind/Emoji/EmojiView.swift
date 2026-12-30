@@ -37,21 +37,28 @@ struct EmojiView: View {
         if let emoji = model.tonePickerEmoji {
             Modal {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Paste with Skin Tone").font(.system(size: 13, weight: .semibold))
+                    Text("Copy with Skin Tone").font(.system(size: 13, weight: .semibold))
                     HStack(spacing: 8) {
                         ForEach(Array(model.toneOptions(emoji).enumerated()), id: \.offset) { index, option in
                             Text(option)
                                 .font(.system(size: 30))
                                 .frame(width: 48, height: 48)
                                 .background(RoundedRectangle(cornerRadius: 8).fill(index == model.toneSelection ? Theme.Palette.selection : .clear))
+                                .contentShape(RoundedRectangle(cornerRadius: 8))
+                                .onHover { hovering in if hovering { model.toneSelection = index } }
                                 .onTapGesture { model.tonePickerEmoji = nil; model.paste(option, emoji) }
                         }
                     }
                     HStack {
                         Text("← → to choose").font(.system(size: 11)).foregroundStyle(.secondary)
                         Spacer()
-                        Text("Paste").font(.system(size: 12, weight: .medium))
-                        ShortcutView(shortcut: .enter)
+                        ModalActionButton(title: "Cancel", keyGlyph: "esc") { model.tonePickerEmoji = nil }
+                        ModalActionButton(title: "Copy", shortcut: .enter) {
+                            let options = model.toneOptions(emoji)
+                            let chosen = options[min(model.toneSelection, options.count - 1)]
+                            model.tonePickerEmoji = nil
+                            model.paste(chosen, emoji)
+                        }
                     }
                 }
             }
@@ -68,8 +75,7 @@ struct EmojiView: View {
                     HStack {
                         Text("Separate keywords with commas or spaces.").font(.system(size: 11)).foregroundStyle(.secondary)
                         Spacer()
-                        Text("Save").font(.system(size: 12, weight: .medium))
-                        ShortcutView(shortcut: .enter)
+                        ModalActionButton(title: "Save", shortcut: .enter) { model.commitKeywords() }
                     }
                 }
             }

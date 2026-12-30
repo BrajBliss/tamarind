@@ -2,6 +2,12 @@
 
 All notable changes to Tamarind are documented in this file.
 
+## [1.4.3] - 2026-12-30
+
+### Fixed
+- **Delete All Entries** now keeps pinned entries (only unpinned history is deleted) and updates the confirmation and chooser copy to match.
+- Made action options in overlay modals (**Delete All Entries?**, **Delete Entries From…**, **Rename Entry**, **Copy with Skin Tone**, **Custom Keywords**) hoverable and clickable.
+
 ## [1.4.2] - 2026-12-18
 
 ### Removed

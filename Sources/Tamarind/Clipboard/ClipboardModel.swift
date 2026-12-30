@@ -209,7 +209,7 @@ final class ClipboardModel: LauncherModel {
     func confirmDeleteAll() {
         confirmation = PendingConfirmation(
             title: "Delete All Entries?",
-            message: "This removes your whole clipboard history, pinned entries included. This can't be undone.",
+            message: "This removes all unpinned clipboard history. Pinned entries are kept. This can't be undone.",
             confirmTitle: "Delete All"
         ) { [weak self] in self?.store.deleteAll() }
     }
@@ -227,7 +227,7 @@ final class ClipboardModel: LauncherModel {
         isDeleteChooserOpen = true
     }
 
-    private func chooseDelete() {
+    func chooseDelete() {
         isDeleteChooserOpen = false
         let choice = Self.deleteWindows[deleteChoice]
         if let minutes = choice.minutes { confirmDelete(last: minutes, label: choice.label) } else { confirmDeleteAll() }
