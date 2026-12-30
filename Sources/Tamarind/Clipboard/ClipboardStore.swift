@@ -254,7 +254,7 @@ final class ClipboardStore: ObservableObject {
     }
 
     func deleteAll() {
-        delete(Set(items.map(\.id)))
+        delete(Set(items.filter { !$0.isPinned }.map(\.id)))
     }
 
     func delete(since interval: TimeInterval) {
