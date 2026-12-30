@@ -59,8 +59,7 @@ struct ClipboardView: View {
                     HStack {
                         Text("Leave empty to use the content as its name.").font(.system(size: 11)).foregroundStyle(.secondary)
                         Spacer()
-                        Text("Save").font(.system(size: 12, weight: .medium))
-                        ShortcutView(shortcut: .enter)
+                        ModalActionButton(title: "Save", shortcut: .enter) { model.commitRename() }
                     }
                 }
             }
@@ -76,8 +75,11 @@ struct ClipboardView: View {
                         .padding(.horizontal, 8)
                         .frame(height: 28)
                         .background(RoundedRectangle(cornerRadius: 6).fill(index == model.deleteChoice ? Theme.Palette.selection : .clear))
+                        .contentShape(Rectangle())
+                        .onHover { hovering in if hovering { model.deleteChoice = index } }
+                        .onTapGesture { model.deleteChoice = index; model.chooseDelete() }
                     }
-                    Text("Pinned entries are kept, except with All Entries.")
+                    Text("Pinned entries are always kept.")
                         .font(.system(size: 11)).foregroundStyle(.secondary).padding(.top, 8)
                 }
             }
@@ -86,12 +88,13 @@ struct ClipboardView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(confirmation.title).font(.system(size: 13, weight: .semibold))
                     Text(confirmation.message).font(.system(size: 12)).foregroundStyle(.secondary)
-                    HStack {
+                    HStack(spacing: 4) {
                         Spacer()
-                        Text("Cancel").font(.system(size: 12))
-                        KeyCap(glyph: "esc")
-                        Text(confirmation.confirmTitle).font(.system(size: 12, weight: .medium)).foregroundStyle(.red)
-                        ShortcutView(shortcut: .enter)
+                        ModalActionButton(title: "Cancel", keyGlyph: "esc") { model.confirmation = nil }
+                        ModalActionButton(title: confirmation.confirmTitle, shortcut: .enter, isDestructive: true) {
+                            model.confirmation = nil
+                            confirmation.action()
+                        }
                     }
                     .padding(.top, 6)
                 }

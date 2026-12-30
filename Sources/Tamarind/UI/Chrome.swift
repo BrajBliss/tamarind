@@ -305,3 +305,34 @@ struct FriendlyEmptyState: View {
         .transition(.opacity.combined(with: .scale(scale: 0.96)))
     }
 }
+
+/// Hoverable, clickable action button with an optional keycap shortcut for overlay modals.
+struct ModalActionButton: View {
+    var title: String
+    var keyGlyph: String? = nil
+    var shortcut: Shortcut? = nil
+    var isDestructive: Bool = false
+    var action: () -> Void
+    @StateObject private var isHovered = Box(false)
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Text(title)
+                    .font(.system(size: 12, weight: isDestructive ? .medium : .regular))
+                    .foregroundStyle(isDestructive ? Theme.Palette.destructive : .primary)
+                if let keyGlyph { KeyCap(glyph: keyGlyph) }
+                if let shortcut { ShortcutView(shortcut: shortcut) }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+                    .fill(isHovered.value ? (isDestructive ? Color.red.opacity(0.18) : Theme.Palette.selection) : .clear)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered.value = $0 }
+    }
+}
